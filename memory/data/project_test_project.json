@@ -1,0 +1,15 @@
+{
+  "project_name": "test_project",
+  "state": {
+    "phase": "init"
+  },
+  "progress": [
+    {
+      "step": "step1",
+      "status": "done"
+    }
+  ],
+  "metadata": {
+    "author": "me"
+  }
+}

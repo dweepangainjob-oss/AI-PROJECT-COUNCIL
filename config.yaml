@@ -1,0 +1,263 @@
+app:
+  name: "AI Council"
+  version: "2.0.0"
+  debug: false
+
+ollama:
+  host: "http://localhost:11434"
+  timeout: 180
+  models:
+    # ── Master Planner ──────────────────────────────
+    deepseek_r1:
+      model: "deepseek-r1:8b"
+      role: "planning"
+      context_length: 16384
+      temperature: 0.5
+    llama3_1:
+      model: "llama3.1:8b"
+      role: "planning"
+      context_length: 8192
+      temperature: 0.6
+    qwen2_5_14b:
+      model: "qwen2.5:14b"
+      role: "planning"
+      context_length: 32768
+      temperature: 0.5
+
+    # ── Coding ──────────────────────────────────────
+    deepseek_coder:
+      model: "deepseek-coder:6.7b"
+      role: "coding"
+      context_length: 16384
+      temperature: 0.3
+    qwen2_5_coder:
+      model: "qwen2.5-coder:7b"
+      role: "coding"
+      context_length: 32768
+      temperature: 0.3
+    codellama:
+      model: "codellama:7b"
+      role: "coding"
+      context_length: 16384
+      temperature: 0.3
+
+    # ── Cybersecurity ───────────────────────────────
+    white_rabbit:
+      model: "whiterabbitneo:latest"
+      role: "security"
+      context_length: 8192
+      temperature: 0.4
+
+    # ── Testing ─────────────────────────────────────
+    qwen_coder_test:
+      model: "qwen2.5-coder:7b"
+      role: "testing"
+      context_length: 32768
+      temperature: 0.2
+
+    # ── RAG / Embeddings ────────────────────────────
+    nomic_embed:
+      model: "nomic-embed-text"
+      role: "embedding"
+      context_length: 2048
+
+huggingface:
+  api_url: "https://api-inference.huggingface.co/models"
+  token: "${HF_TOKEN:-}"
+  models:
+    # ── Master Planner ──────────────────────────────
+    llama_3_1_8b:
+      model_id: "meta-llama/Llama-3.1-8B-Instruct"
+      role: "planning"
+      fallback_priority: 1
+    qwen_2_5_14b:
+      model_id: "Qwen/Qwen2.5-14B-Instruct"
+      role: "planning"
+      fallback_priority: 2
+    deepseek_r1:
+      model_id: "deepseek-ai/DeepSeek-R1-Distill-Llama-8B"
+      role: "planning"
+      fallback_priority: 3
+
+    # ── UI/UX (Vision-Language) ─────────────────────
+    florence_2:
+      model_id: "microsoft/Florence-2-large"
+      role: "vision"
+      task: "image_captioning"
+    clip:
+      model_id: "openai/clip-vit-large-patch14"
+      role: "vision"
+      task: "image_classification"
+    pix2struct:
+      model_id: "google/pix2struct-docvqa-base"
+      role: "vision"
+      task: "document_understanding"
+    blip_2:
+      model_id: "Salesforce/blip2-opt-2.7b"
+      role: "vision"
+      task: "image_understanding"
+
+    # ── Coding ──────────────────────────────────────
+    deepseek_coder:
+      model_id: "deepseek-ai/deepseek-coder-6.7b-instruct"
+      role: "coding"
+      fallback_priority: 1
+    qwen2_5_coder:
+      model_id: "Qwen/Qwen2.5-Coder-7B-Instruct"
+      role: "coding"
+      fallback_priority: 2
+    starcoder2:
+      model_id: "bigcode/starcoder2-7b"
+      role: "coding"
+      fallback_priority: 3
+    codellama:
+      model_id: "codellama/CodeLlama-7b-Instruct-hf"
+      role: "coding"
+      fallback_priority: 4
+
+    # ── Cybersecurity ───────────────────────────────
+    lily_cybersecurity:
+      model_id: "lilypad/lily-cybersecurity-7b"
+      role: "security"
+      fallback_priority: 1
+    titus_cybersecurity:
+      model_id: "titus/peritus-cybersecurity-7b"
+      role: "security"
+      fallback_priority: 2
+    seneca_cybersecurity:
+      model_id: "seneca/seneca-cybersecurity-7b"
+      role: "security"
+      fallback_priority: 3
+    white_rabbit:
+      model_id: "WhiteRabbitNeo/WhiteRabbitNeo-7B"
+      role: "security"
+      fallback_priority: 4
+
+    # ── Testing ─────────────────────────────────────
+    qwen_coder_test:
+      model_id: "Qwen/Qwen2.5-Coder-7B-Instruct"
+      role: "testing"
+      fallback_priority: 1
+    codellama_test:
+      model_id: "codellama/CodeLlama-7b-Instruct-hf"
+      role: "testing"
+      fallback_priority: 2
+
+    # ── RAG / Embeddings ────────────────────────────
+    bge_m3:
+      model_id: "BAAI/bge-m3"
+      role: "embedding"
+      dimension: 1024
+    jina_embeddings:
+      model_id: "jinaai/jina-embeddings-v3"
+      role: "embedding"
+      dimension: 1024
+
+    # ── Voice / Audio ───────────────────────────────
+    whisper_large_v3:
+      model_id: "openai/whisper-large-v3"
+      role: "voice"
+      task: "transcription"
+    whisper_turbo:
+      model_id: "openai/whisper-turbo"
+      role: "voice"
+      task: "transcription"
+    kokoro_tts:
+      model_id: "facebook/fastspeech2-en-ljspeech"
+      role: "voice"
+      task: "text_to_speech"
+
+    # ── Image Generation ────────────────────────────
+    flux_1_dev:
+      model_id: "black-forest-labs/FLUX.1-dev"
+      role: "image_gen"
+      task: "text_to_image"
+    sdxl:
+      model_id: "stabilityai/stable-diffusion-xl-base-1.0"
+      role: "image_gen"
+      task: "text_to_image"
+
+council:
+  default_strategy: "consensus"
+  max_rounds: 3
+  min_agreement: 0.6
+  parallel_execution: true
+
+agents:
+  master_planner:
+    primary_model: "deepseek_r1"
+    fallback_models: ["llama3_1", "qwen2_5_14b"]
+    temperature: 0.5
+    prompt: "master_planner"
+  uiux:
+    primary_model: "florence_2"
+    fallback_models: ["blip_2", "clip", "pix2struct"]
+    temperature: 0.8
+    prompt: "uiux_designer"
+  coding:
+    primary_model: "deepseek_coder"
+    fallback_models: ["qwen2_5_coder", "starcoder2", "codellama"]
+    temperature: 0.3
+    prompt: "coder_agent"
+  cybersecurity:
+    primary_model: "white_rabbit"
+    fallback_models: ["lily_cybersecurity", "titus_cybersecurity", "seneca_cybersecurity"]
+    temperature: 0.4
+    prompt: "cybersecurity_agent"
+  testing:
+    primary_model: "qwen_coder_test"
+    fallback_models: ["codellama_test"]
+    temperature: 0.2
+    prompt: "testing_agent"
+  rag:
+    primary_model: "bge_m3"
+    fallback_models: ["jina_embeddings", "nomic_embed"]
+    temperature: 0.3
+    prompt: "rag_agent"
+  voice:
+    primary_model: "whisper_large_v3"
+    fallback_models: ["whisper_turbo"]
+    temperature: 0.0
+    prompt: "voice_agent"
+  images:
+    primary_model: "flux_1_dev"
+    fallback_models: ["sdxl"]
+    temperature: 0.0
+    prompt: "image_agent"
+
+tools:
+  code_executor:
+    enabled: true
+    timeout: 30
+    allowed_dirs: ["outputs"]
+  filesystem:
+    enabled: true
+    base_path: "."
+  github:
+    enabled: false
+  web_search:
+    enabled: false
+  image_generation:
+    enabled: true
+    output_dir: "outputs/images"
+  voice:
+    enabled: true
+    output_dir: "outputs/audio"
+
+rag:
+  enabled: true
+  chunk_size: 1000
+  chunk_overlap: 200
+  embedding_model: "bge_m3"
+  top_k: 5
+  rerank_top_k: 3
+
+memory:
+  vector_store:
+    type: "chromadb"
+    path: "memory/vector_store"
+  conversation:
+    max_turns: 50
+  long_term:
+    enabled: true
+    summarization_threshold: 20

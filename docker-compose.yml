@@ -1,0 +1,34 @@
+services:
+  backend:
+    build:
+      context: .
+      target: backend
+    ports:
+      - "8000:8000"
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+    volumes:
+      - ./logs:/app/logs
+      - ./outputs:/app/outputs
+      - ./memory:/app/memory
+    networks:
+      - council-net
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      target: frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://backend:8000
+    depends_on:
+      - backend
+    networks:
+      - council-net
+    restart: unless-stopped
+
+networks:
+  council-net:
+    driver: bridge

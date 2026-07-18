@@ -1,0 +1,6 @@
+{
+  "name": "AI Council v2",
+  "description": "A neumorphic multi-agent orchestrator simulating and executing 8 specialized domain experts for strategy, code, security, design, and testing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

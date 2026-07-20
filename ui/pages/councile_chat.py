@@ -1,5 +1,6 @@
 import streamlit as st
 from council.orchestrator import Orchestrator
+import asyncio
 from models.ollama_client import OllamaClient
 from models.huggingface_client import HuggingFaceClient
 from prompts import PromptManager
@@ -63,10 +64,12 @@ def show_council_chat():
                     orch = st.session_state.orchestrator
 
                     if agent_key == "all":
-                        result = orch.multi_agent_chat(prompt, strategy=strategy)
-                        response = result.get("_merged", str(result))
+                        # orchestrator.multi_agent_chat is async — run it synchronously here
+                        result = asyncio.run(orch.multi_agent_chat(prompt, strategy=strategy))
+                        response = result.get("_merged", str(result)) if isinstance(result, dict) else str(result)
                     else:
-                        response = orch.chat(prompt, agent_key)
+                        # orchestrator.chat is async — run synchronously for Streamlit
+                        response = asyncio.run(orch.chat(prompt, agent_key))
 
                     st.markdown(response)
                     st.session_state.messages.append(

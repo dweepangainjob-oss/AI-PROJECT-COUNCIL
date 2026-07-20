@@ -12,7 +12,7 @@ ollama:
       context_length: 32768
       temperature: 0.6
     qwen3_6:
-      model: qwen3.6
+      model: qwen3.6:latest
       role: general
       context_length: 32768
       temperature: 0.6

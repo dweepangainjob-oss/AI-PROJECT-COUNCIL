@@ -18,12 +18,12 @@ logger = logging.getLogger("app")
 class CouncilApp:
     def __init__(self):
         from models.ollama_client import OllamaClient
-        from models.huggingface_client import HuggingFaceClient
         from prompts import PromptManager
         from council.orchestrator import Orchestrator
 
         self.ollama = OllamaClient()
-        self.hf = HuggingFaceClient()
+        # Hugging Face client intentionally disabled for this deployment
+        self.hf = None
         self.prompts = PromptManager()
         self.orchestrator = Orchestrator(self.ollama, self.hf, self.prompts)
         self._ensure_dirs()
@@ -37,14 +37,14 @@ class CouncilApp:
             Path(d).mkdir(parents=True, exist_ok=True)
 
     async def initialize(self):
-        logger.info("Initializing AI Council v2...")
+        logger.info("Initializing AI Council v3...")
         return await self.orchestrator.initialize()
 
     async def process(self, request: str, strategy: str = "consensus") -> dict:
         logger.info(f"Processing: {request[:100]}...")
         return await self.orchestrator.process_request(request, strategy)
 
-    async def chat(self, message: str, agent: str = "master_planner") -> str:
+    async def chat(self, message: str, agent: str = "chief") -> str:
         return await self.orchestrator.chat(message, agent)
 
     async def multi_agent(self, message: str, strategy: str = "consensus") -> dict:
@@ -56,6 +56,9 @@ class CouncilApp:
     async def security_audit(self, code: str) -> str:
         return await self.orchestrator.security_audit(code)
 
+    async def query_database(self, query: str) -> str:
+        return await self.orchestrator.query_database(query)
+
     def run_ui(self):
         import subprocess
         ui_path = Path(__file__).parent / "ui" / "streamlit_app.py"
@@ -64,25 +67,31 @@ class CouncilApp:
 
     def interactive_cli(self):
         print("\n" + "=" * 60)
-        print("  🏛️  AI COUNCIL v2 — Full-Spectrum Agent System")
+        print("  🏛️  AI COUNCIL v3 — Full-Spectrum Agent System")
         print("=" * 60)
         print("  Agents:")
-        print("    master_planner | coding | uiux | cybersecurity")
-        print("    testing | rag | voice | images")
+        print("    chief | coding | reasoning | design | documentation")
+        print("    vision | rag | security | ocr | speech | image_gen | database")
         print("  Commands:")
-        print("    /plan <req>    - Full council execution")
-        print("    /chat <msg>    - Talk to an agent (/chat master_planner: ...)")
-        print("    /all <msg>     - All agents respond")
+        print("    /plan <req>     - Full council execution via Chief Agent")
+        print("    /chat <msg>     - Talk to an agent (/chat coding: write a function)")
+        print("    /all <msg>      - All agents respond")
         print("    /image <prompt> - Generate an image")
-        print("    /audit <code>  - Security audit")
-        print("    /status        - System status")
-        print("    /ui            - Launch web UI")
-        print("    /quit          - Exit")
+        print("    /audit <code>   - Security audit")
+        print("    /reason <prob>  - Deep reasoning")
+        print("    /db <query>     - Database query")
+        print("    /status         - System status")
+        print("    /ui             - Launch web UI")
+        print("    /quit           - Exit")
         print("=" * 60 + "\n")
 
         status = asyncio.run(self.initialize())
-        print(f"  Ollama: {status['ollama_available']}")
-        print(f"  HF Models: {len(status['hf_models'])} configured")
+        print(f"  Ollama: {len(status['ollama_available'])} available")
+        hf_count = len(status.get('hf_models', []))
+        if hf_count:
+            print(f"  HF Models: {hf_count} configured")
+        else:
+            print("  HF Models: disabled")
         print(f"  Agents: {status['agents']}\n")
 
         while True:
@@ -93,8 +102,12 @@ class CouncilApp:
                 if cmd == "/quit":
                     break
                 elif cmd == "/status":
-                    print(f"  Ollama: {status['ollama_available']}")
-                    print(f"  HF: {len(status['hf_models'])} models")
+                    print(f"  Ollama: {len(status['ollama_available'])} available")
+                    hf_count = len(status.get('hf_models', []))
+                    if hf_count:
+                        print(f"  HF: {hf_count} models")
+                    else:
+                        print("  HF: disabled")
                     print(f"  Agents: {status['agents']}")
                 elif cmd == "/ui":
                     self.run_ui()
@@ -110,6 +123,14 @@ class CouncilApp:
                 elif cmd.startswith("/audit "):
                     r = cmd[7:]
                     result = asyncio.run(self.security_audit(r))
+                    print(f"\n{result}\n")
+                elif cmd.startswith("/reason "):
+                    r = cmd[8:]
+                    result = asyncio.run(self.chat(r, "reasoning"))
+                    print(f"\n{result}\n")
+                elif cmd.startswith("/db "):
+                    r = cmd[4:]
+                    result = asyncio.run(self.query_database(r))
                     print(f"\n{result}\n")
                 elif cmd.startswith("/all "):
                     r = cmd[5:]
@@ -139,14 +160,16 @@ class CouncilApp:
 def main():
     import argparse
 
-    parser = argparse.ArgumentParser(description="AI Council v2 — Multi-Agent System")
+    parser = argparse.ArgumentParser(description="AI Council v3 — Multi-Agent System")
     parser.add_argument("--ui", action="store_true", help="Launch Streamlit UI")
     parser.add_argument("--cli", action="store_true", help="Interactive CLI mode")
     parser.add_argument("--plan", type=str, help="Full council project plan")
     parser.add_argument("--chat", type=str, help="Chat with an agent")
-    parser.add_argument("--agent", type=str, default="master_planner", help="Agent type")
+    parser.add_argument("--agent", type=str, default="chief", help="Agent type")
     parser.add_argument("--image", type=str, help="Generate an image from prompt")
     parser.add_argument("--audit", type=str, help="Security audit code/text")
+    parser.add_argument("--reason", type=str, help="Deep reasoning on a problem")
+    parser.add_argument("--db", type=str, help="Database/SQL query")
 
     args = parser.parse_args()
     app = CouncilApp()
@@ -163,6 +186,12 @@ def main():
         print(result)
     elif args.audit:
         result = asyncio.run(app.security_audit(args.audit))
+        print(result)
+    elif args.reason:
+        result = asyncio.run(app.chat(args.reason, "reasoning"))
+        print(result)
+    elif args.db:
+        result = asyncio.run(app.query_database(args.db))
         print(result)
     elif args.chat:
         response = asyncio.run(app.chat(args.chat, args.agent))

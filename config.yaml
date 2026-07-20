@@ -1,181 +1,752 @@
 app:
   name: "AI Council"
-  version: "2.0.0"
+  version: "3.0.0"
   debug: false
 
 ollama:
   host: "http://localhost:11434"
   timeout: 180
   models:
-    # ── Master Planner ──────────────────────────────
-    deepseek_r1:
-      model: "deepseek-r1:8b"
-      role: "planning"
-      context_length: 16384
-      temperature: 0.5
-    llama3_1:
-      model: "llama3.1:8b"
-      role: "planning"
+    mistral:
+      model: "mistral:latest"
+      role: "general"
       context_length: 8192
       temperature: 0.6
-    qwen2_5_14b:
-      model: "qwen2.5:14b"
-      role: "planning"
+    qwen3_coder:
+      model: "qwen3-coder:latest"
+      role: "coding"
+      context_length: 32768
+      temperature: 0.3
+    gemma3:
+      model: "gemma3:12b"
+      role: "design"
+      context_length: 8192
+      temperature: 0.8
+    deepseek_r1:
+      model: "deepseek-r1:8b"
+      role: "reasoning"
+      context_length: 16384
+      temperature: 0.5
+    qwen3_8b:
+      model: "qwen3:8b"
+      role: "general"
+      context_length: 32768
+      temperature: 0.6
+    gemma4:
+      model: "gemma4:12b"
+      role: "general"
+      context_length: 32768
+      temperature: 0.6
+    qwen3:
+      model: "qwen3:8b"
+      role: "chief"
       context_length: 32768
       temperature: 0.5
-
-    # ── Coding ──────────────────────────────────────
-    deepseek_coder:
-      model: "deepseek-coder:6.7b"
-      role: "coding"
-      context_length: 16384
-      temperature: 0.3
-    qwen2_5_coder:
-      model: "qwen2.5-coder:7b"
-      role: "coding"
-      context_length: 32768
-      temperature: 0.3
-    codellama:
-      model: "codellama:7b"
-      role: "coding"
-      context_length: 16384
-      temperature: 0.3
-
-    # ── Cybersecurity ───────────────────────────────
-    white_rabbit:
-      model: "whiterabbitneo:latest"
-      role: "security"
-      context_length: 8192
-      temperature: 0.4
-
-    # ── Testing ─────────────────────────────────────
-    qwen_coder_test:
-      model: "qwen2.5-coder:7b"
-      role: "testing"
-      context_length: 32768
-      temperature: 0.2
-
-    # ── RAG / Embeddings ────────────────────────────
-    nomic_embed:
-      model: "nomic-embed-text"
-      role: "embedding"
-      context_length: 2048
 
 huggingface:
   api_url: "https://api-inference.huggingface.co/models"
   token: "${HF_TOKEN:-}"
   models:
-    # ── Master Planner ──────────────────────────────
-    llama_3_1_8b:
+    # ── General LLMs ───────────────────────────────
+    qwen2_5:
+      model_id: "Qwen/Qwen2.5-7B-Instruct"
+      role: "general"
+      type: "chat"
+    qwen2:
+      model_id: "Qwen/Qwen2-7B-Instruct"
+      role: "general"
+      type: "chat"
+    llama_3_3:
+      model_id: "meta-llama/Llama-3.3-70B-Instruct"
+      role: "general"
+      type: "chat"
+    llama_3_2:
+      model_id: "meta-llama/Llama-3.2-3B-Instruct"
+      role: "general"
+      type: "chat"
+    llama_3_1:
       model_id: "meta-llama/Llama-3.1-8B-Instruct"
-      role: "planning"
-      fallback_priority: 1
-    qwen_2_5_14b:
-      model_id: "Qwen/Qwen2.5-14B-Instruct"
-      role: "planning"
-      fallback_priority: 2
-    deepseek_r1:
-      model_id: "deepseek-ai/DeepSeek-R1-Distill-Llama-8B"
-      role: "planning"
-      fallback_priority: 3
+      role: "general"
+      type: "chat"
+    llama_3:
+      model_id: "meta-llama/Meta-Llama-3-8B-Instruct"
+      role: "general"
+      type: "chat"
+    gemma_2:
+      model_id: "google/gemma-2-9b-it"
+      role: "general"
+      type: "chat"
+    gemma:
+      model_id: "google/gemma-7b-it"
+      role: "general"
+      type: "chat"
+    mixtral_8x7b:
+      model_id: "mistralai/Mixtral-8x7B-Instruct-v0.1"
+      role: "general"
+      type: "chat"
+    mixtral_8x22b:
+      model_id: "mistralai/Mixtral-8x22B-Instruct-v0.1"
+      role: "general"
+      type: "chat"
+    ministral:
+      model_id: "mistralai/Ministral-8B-Instruct-2410"
+      role: "general"
+      type: "chat"
+    phi_4:
+      model_id: "microsoft/Phi-4-mini-instruct"
+      role: "general"
+      type: "chat"
+    phi_3_5:
+      model_id: "microsoft/Phi-3.5-mini-instruct"
+      role: "general"
+      type: "chat"
+    phi_3:
+      model_id: "microsoft/Phi-3-mini-4k-instruct"
+      role: "general"
+      type: "chat"
+    deepseek_v3:
+      model_id: "deepseek-ai/DeepSeek-V3"
+      role: "general"
+      type: "chat"
+    deepseek_llm:
+      model_id: "deepseek-ai/deepseek-llm-67b-chat"
+      role: "general"
+      type: "chat"
+    yi:
+      model_id: "01-ai/Yi-34B-Chat"
+      role: "general"
+      type: "chat"
+    internlm:
+      model_id: "internlm/internlm2_5-20b-chat"
+      role: "general"
+      type: "chat"
+    glm_4:
+      model_id: "THUDM/glm-4-9b-chat"
+      role: "general"
+      type: "chat"
+    falcon:
+      model_id: "tiiuae/falcon-40b-instruct"
+      role: "general"
+      type: "chat"
+    bloom:
+      model_id: "bigscience/bloomz"
+      role: "general"
+      type: "text"
+    opt:
+      model_id: "facebook/opt-66b"
+      role: "general"
+      type: "text"
+    gpt_j:
+      model_id: "EleutherAI/gpt-j-6b"
+      role: "general"
+      type: "text"
+    gpt_neox:
+      model_id: "EleutherAI/gpt-neox-20b"
+      role: "general"
+      type: "text"
+    stablelm:
+      model_id: "stabilityai/stablelm-2-12b-chat"
+      role: "general"
+      type: "chat"
+    olmo:
+      model_id: "allenai/OLMo-7B-Instruct"
+      role: "general"
+      type: "chat"
+    olmoe:
+      model_id: "allenai/OLMoE-1B-7B-0125"
+      role: "general"
+      type: "chat"
+    rwkv:
+      model_id: "RWKV/rwkv-5-world-7b"
+      role: "general"
+      type: "text"
+    mpt:
+      model_id: "mosaicml/mpt-7b-instruct"
+      role: "general"
+      type: "text"
+    openchat:
+      model_id: "openchat/openchat-3.5-1210"
+      role: "general"
+      type: "chat"
+    openhermes:
+      model_id: "teknium/OpenHermes-2.5-Mistral-7B"
+      role: "general"
+      type: "chat"
+    hermes_2_pro:
+      model_id: "NousResearch/Hermes-2-Pro-Mistral-7B"
+      role: "general"
+      type: "chat"
+    hermes_3:
+      model_id: "NousResearch/Hermes-3-Llama-3.1-8B"
+      role: "general"
+      type: "chat"
+    nous_hermes:
+      model_id: "NousResearch/Nous-Hermes-2-Mixtral-8x7B-DPO"
+      role: "general"
+      type: "chat"
+    tinyllama:
+      model_id: "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+      role: "general"
+      type: "chat"
+    smollm:
+      model_id: "HuggingFaceTB/SmolLM-1.7B-Instruct"
+      role: "general"
+      type: "chat"
+    smollm2:
+      model_id: "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+      role: "general"
+      type: "chat"
+    aya:
+      model_id: "CohereForAI/aya-101"
+      role: "general"
+      type: "chat"
+    aya_23:
+      model_id: "CohereForAI/aya-23-35B"
+      role: "general"
+      type: "chat"
+    xgen:
+      model_id: "Salesforce/xgen-7b-8k-instruct"
+      role: "general"
+      type: "chat"
+    baichuan:
+      model_id: "baichuan-inc/Baichuan2-13B-Chat"
+      role: "general"
+      type: "chat"
+    aquila:
+      model_id: "BAAI/AquilaChat2-34B"
+      role: "general"
+      type: "chat"
+    redpajama:
+      model_id: "togethercomputer/RedPajama-INCITE-7B-Instruct"
+      role: "general"
+      type: "text"
+    openelm:
+      model_id: "apple/OpenELM-3B"
+      role: "general"
+      type: "text"
+    seallm:
+      model_id: "SeaLLMs/SeaLLM-7B-v2"
+      role: "general"
+      type: "chat"
+    minicpm:
+      model_id: "openbmb/MiniCPM-2B-sft-bf16"
+      role: "general"
+      type: "chat"
+    minicpm3:
+      model_id: "openbmb/MiniCPM3-4B"
+      role: "general"
+      type: "chat"
 
-    # ── UI/UX (Vision-Language) ─────────────────────
+    # ── Coding Models ──────────────────────────────
+    deepseek_coder:
+      model_id: "deepseek-ai/DeepSeek-Coder-V2-Instruct"
+      role: "coding"
+      type: "chat"
+    codellama:
+      model_id: "codellama/CodeLlama-7b-Instruct-hf"
+      role: "coding"
+      type: "chat"
+    starcoder:
+      model_id: "bigcode/starcoder"
+      role: "coding"
+      type: "text"
+    starcoder2:
+      model_id: "bigcode/starcoder2-15b-instruct-v0.1"
+      role: "coding"
+      type: "chat"
+    wizard_coder:
+      model_id: "WizardLM/WizardCoder-15B-V1.0"
+      role: "coding"
+      type: "text"
+    magicoder:
+      model_id: "ise-uiuc/Magicoder-S-DS-6.7B"
+      role: "coding"
+      type: "chat"
+    codegemma:
+      model_id: "google/codegemma-7b-it"
+      role: "coding"
+      type: "chat"
+    granite_code:
+      model_id: "ibm-granite/granite-8b-code-instruct"
+      role: "coding"
+      type: "chat"
+    sqlcoder:
+      model_id: "defog/sqlcoder2"
+      role: "database"
+      type: "text"
+    opencoder:
+      model_id: "opencoder-ai/OpenCoder-8B-Instruct"
+      role: "coding"
+      type: "chat"
+    replit_code:
+      model_id: "replit/replit-code-v1.5-3b"
+      role: "coding"
+      type: "text"
+    santacoder:
+      model_id: "bigcode/santacoder"
+      role: "coding"
+      type: "text"
+    polycoder:
+      model_id: "NinedayWang/PolyCoder-2.7B"
+      role: "coding"
+      type: "text"
+
+    # ── Reasoning Models ───────────────────────────
+    qwq:
+      model_id: "Qwen/QwQ-32B-Preview"
+      role: "reasoning"
+      type: "chat"
+    openthinker:
+      model_id: "open-thoughts/OpenThinker-7B"
+      role: "reasoning"
+      type: "chat"
+    sky_t1:
+      model_id: "NovaSky-AI/Sky-T1-32B-Preview"
+      role: "reasoning"
+      type: "chat"
+    marco_o1:
+      model_id: "AIDC-AI/Marco-o1"
+      role: "reasoning"
+      type: "chat"
+    openr1:
+      model_id: "deepseek-ai/OpenR1"
+      role: "reasoning"
+      type: "chat"
+
+    # ── Vision Models ──────────────────────────────
+    qwen2_5_vl:
+      model_id: "Qwen/Qwen2.5-VL-7B-Instruct"
+      role: "vision"
+      task: "image_understanding"
+    qwen2_vl:
+      model_id: "Qwen/Qwen2-VL-7B-Instruct"
+      role: "vision"
+      task: "image_understanding"
     florence_2:
       model_id: "microsoft/Florence-2-large"
       role: "vision"
       task: "image_captioning"
-    clip:
-      model_id: "openai/clip-vit-large-patch14"
+    internvl3:
+      model_id: "OpenGVLab/InternVL3-8B"
       role: "vision"
-      task: "image_classification"
-    pix2struct:
-      model_id: "google/pix2struct-docvqa-base"
+      task: "image_understanding"
+    internvl2:
+      model_id: "OpenGVLab/InternVL2-8B"
       role: "vision"
-      task: "document_understanding"
-    blip_2:
-      model_id: "Salesforce/blip2-opt-2.7b"
+      task: "image_understanding"
+    minicpm_v:
+      model_id: "openbmb/MiniCPM-V-2_6"
+      role: "vision"
+      task: "image_understanding"
+    minicpm_o:
+      model_id: "openbmb/MiniCPM-o-2_6"
+      role: "vision"
+      task: "image_understanding"
+    llava:
+      model_id: "llava-hf/llava-1.5-13b-hf"
+      role: "vision"
+      task: "image_captioning"
+    llava_next:
+      model_id: "llava-hf/llava-v1.6-mistral-7b-hf"
+      role: "vision"
+      task: "image_captioning"
+    bunny:
+      model_id: "BAAI/Bunny-v1_0-3B"
+      role: "vision"
+      task: "image_captioning"
+    cogvlm:
+      model_id: "THUDM/cogvlm2-llama3-chat-19B"
+      role: "vision"
+      task: "image_understanding"
+    cogagent:
+      model_id: "THUDM/cogagent-9b-20241219"
+      role: "vision"
+      task: "image_understanding"
+    eagle2:
+      model_id: "NVEagle/Eagle2-9B"
+      role: "vision"
+      task: "image_understanding"
+    janus:
+      model_id: "deepseek-ai/Janus-7B"
+      role: "vision"
+      task: "image_understanding"
+    janus_pro:
+      model_id: "deepseek-ai/Janus-Pro-7B"
+      role: "vision"
+      task: "image_understanding"
+    molmo:
+      model_id: "allenai/Molmo-7B-D-0924"
+      role: "vision"
+      task: "image_understanding"
+    molmoe:
+      model_id: "allenai/MolmoE-1B-0924"
       role: "vision"
       task: "image_understanding"
 
-    # ── Coding ──────────────────────────────────────
-    deepseek_coder:
-      model_id: "deepseek-ai/deepseek-coder-6.7b-instruct"
-      role: "coding"
-      fallback_priority: 1
-    qwen2_5_coder:
-      model_id: "Qwen/Qwen2.5-Coder-7B-Instruct"
-      role: "coding"
-      fallback_priority: 2
-    starcoder2:
-      model_id: "bigcode/starcoder2-7b"
-      role: "coding"
-      fallback_priority: 3
-    codellama:
-      model_id: "codellama/CodeLlama-7b-Instruct-hf"
-      role: "coding"
-      fallback_priority: 4
-
-    # ── Cybersecurity ───────────────────────────────
-    lily_cybersecurity:
-      model_id: "lilypad/lily-cybersecurity-7b"
-      role: "security"
-      fallback_priority: 1
-    titus_cybersecurity:
-      model_id: "titus/peritus-cybersecurity-7b"
-      role: "security"
-      fallback_priority: 2
-    seneca_cybersecurity:
-      model_id: "seneca/seneca-cybersecurity-7b"
-      role: "security"
-      fallback_priority: 3
-    white_rabbit:
-      model_id: "WhiteRabbitNeo/WhiteRabbitNeo-7B"
-      role: "security"
-      fallback_priority: 4
-
-    # ── Testing ─────────────────────────────────────
-    qwen_coder_test:
-      model_id: "Qwen/Qwen2.5-Coder-7B-Instruct"
-      role: "testing"
-      fallback_priority: 1
-    codellama_test:
-      model_id: "codellama/CodeLlama-7b-Instruct-hf"
-      role: "testing"
-      fallback_priority: 2
-
-    # ── RAG / Embeddings ────────────────────────────
-    bge_m3:
-      model_id: "BAAI/bge-m3"
-      role: "embedding"
-      dimension: 1024
-    jina_embeddings:
-      model_id: "jinaai/jina-embeddings-v3"
-      role: "embedding"
-      dimension: 1024
-
-    # ── Voice / Audio ───────────────────────────────
-    whisper_large_v3:
-      model_id: "openai/whisper-large-v3"
-      role: "voice"
-      task: "transcription"
-    whisper_turbo:
-      model_id: "openai/whisper-turbo"
-      role: "voice"
-      task: "transcription"
-    kokoro_tts:
-      model_id: "facebook/fastspeech2-en-ljspeech"
-      role: "voice"
-      task: "text_to_speech"
-
-    # ── Image Generation ────────────────────────────
+    # ── Image Generation ───────────────────────────
     flux_1_dev:
       model_id: "black-forest-labs/FLUX.1-dev"
+      role: "image_gen"
+      task: "text_to_image"
+    flux_1_schnell:
+      model_id: "black-forest-labs/FLUX.1-schnell"
       role: "image_gen"
       task: "text_to_image"
     sdxl:
       model_id: "stabilityai/stable-diffusion-xl-base-1.0"
       role: "image_gen"
       task: "text_to_image"
+    sd_3:
+      model_id: "stabilityai/stable-diffusion-3.5-medium"
+      role: "image_gen"
+      task: "text_to_image"
+    sdxl_turbo:
+      model_id: "stabilityai/sdxl-turbo"
+      role: "image_gen"
+      task: "text_to_image"
+    stable_cascade:
+      model_id: "stabilityai/stable-cascade"
+      role: "image_gen"
+      task: "text_to_image"
+    pixart_alpha:
+      model_id: "PixArt-alpha/PixArt-XL-2-1024-MS"
+      role: "image_gen"
+      task: "text_to_image"
+    pixart_sigma:
+      model_id: "PixArt-alpha/PixArt-Sigma-XL-2-1024-MS"
+      role: "image_gen"
+      task: "text_to_image"
+    playground_v2_5:
+      model_id: "playgroundai/playground-v2.5-1024px-aesthetic"
+      role: "image_gen"
+      task: "text_to_image"
+    kolors:
+      model_id: "Kwai-Kolors/Kolors"
+      role: "image_gen"
+      task: "text_to_image"
+    auraflow:
+      model_id: "fal/AuraFlow-v0.3"
+      role: "image_gen"
+      task: "text_to_image"
+    sana:
+      model_id: "Efficient-Large-Model/Sana_1600M_1024px"
+      role: "image_gen"
+      task: "text_to_image"
+    lumina:
+      model_id: "Alpha-VLLM/Lumina-Next-T2I"
+      role: "image_gen"
+      task: "text_to_image"
+    hunyuan_dit:
+      model_id: "Tencent-Hunyuan/Hunyuan-DiT"
+      role: "image_gen"
+      task: "text_to_image"
+
+    # ── Speech-to-Text ─────────────────────────────
+    whisper_tiny:
+      model_id: "openai/whisper-tiny"
+      role: "voice"
+      task: "transcription"
+    whisper_base:
+      model_id: "openai/whisper-base"
+      role: "voice"
+      task: "transcription"
+    whisper_small:
+      model_id: "openai/whisper-small"
+      role: "voice"
+      task: "transcription"
+    whisper_medium:
+      model_id: "openai/whisper-medium"
+      role: "voice"
+      task: "transcription"
+    whisper_large:
+      model_id: "openai/whisper-large"
+      role: "voice"
+      task: "transcription"
+    whisper_large_v2:
+      model_id: "openai/whisper-large-v2"
+      role: "voice"
+      task: "transcription"
+    whisper_large_v3:
+      model_id: "openai/whisper-large-v3"
+      role: "voice"
+      task: "transcription"
+    whisper_large_v3_turbo:
+      model_id: "openai/whisper-large-v3-turbo"
+      role: "voice"
+      task: "transcription"
+    distil_whisper:
+      model_id: "distil-whisper/distil-large-v3"
+      role: "voice"
+      task: "transcription"
+
+    # ── Text-to-Speech ─────────────────────────────
+    kokoro_82m:
+      model_id: "facebook/fastspeech2-en-ljspeech"
+      role: "voice"
+      task: "text_to_speech"
+    parler_tts:
+      model_id: "parler-tts/parler-tts-mini-v1"
+      role: "voice"
+      task: "text_to_speech"
+    melo_tts:
+      model_id: "myshell-ai/MeloTTS-English"
+      role: "voice"
+      task: "text_to_speech"
+    xtts_v2:
+      model_id: "coqui/XTTS-v2"
+      role: "voice"
+      task: "text_to_speech"
+    piper:
+      model_id: "rhasspy/piper-tts"
+      role: "voice"
+      task: "text_to_speech"
+    bark:
+      model_id: "suno/bark"
+      role: "voice"
+      task: "text_to_speech"
+    f5_tts:
+      model_id: "SWivid/F5-TTS"
+      role: "voice"
+      task: "text_to_speech"
+
+    # ── Embedding Models ───────────────────────────
+    nomic_embed_text:
+      model_id: "nomic-ai/nomic-embed-text-v1.5"
+      role: "embedding"
+      dimension: 768
+    bge_small:
+      model_id: "BAAI/bge-small-en-v1.5"
+      role: "embedding"
+      dimension: 384
+    bge_base:
+      model_id: "BAAI/bge-base-en-v1.5"
+      role: "embedding"
+      dimension: 768
+    bge_large:
+      model_id: "BAAI/bge-large-en-v1.5"
+      role: "embedding"
+      dimension: 1024
+    bge_m3:
+      model_id: "BAAI/bge-m3"
+      role: "embedding"
+      dimension: 1024
+    jina_embeddings_v2:
+      model_id: "jinaai/jina-embeddings-v2-base-en"
+      role: "embedding"
+      dimension: 768
+    jina_embeddings_v3:
+      model_id: "jinaai/jina-embeddings-v3"
+      role: "embedding"
+      dimension: 1024
+    stella:
+      model_id: "infgrad/stella-base-en-v2"
+      role: "embedding"
+      dimension: 768
+    arctic_embed:
+      model_id: "Snowflake/snowflake-arctic-embed-l"
+      role: "embedding"
+      dimension: 1024
+    gte_large:
+      model_id: "Alibaba-NLP/gte-large-en-v1.5"
+      role: "embedding"
+      dimension: 1024
+    gte_base:
+      model_id: "Alibaba-NLP/gte-base-en-v1.5"
+      role: "embedding"
+      dimension: 768
+    uae_large:
+      model_id: "WhereIsAI/UAE-Large-V1"
+      role: "embedding"
+      dimension: 1024
+    e5_small:
+      model_id: "intfloat/e5-small-v2"
+      role: "embedding"
+      dimension: 384
+    e5_base:
+      model_id: "intfloat/e5-base-v2"
+      role: "embedding"
+      dimension: 768
+    e5_large:
+      model_id: "intfloat/e5-large-v2"
+      role: "embedding"
+      dimension: 1024
+    e5_mistral:
+      model_id: "intfloat/e5-mistral-7b-instruct"
+      role: "embedding"
+      dimension: 4096
+    nv_embed:
+      model_id: "nvidia/NV-Embed-v2"
+      role: "embedding"
+      dimension: 4096
+
+    # ── Rerankers ──────────────────────────────────
+    qwen_reranker_0_6b:
+      model_id: "Qwen/Qwen3-Reranker-0.6B"
+      role: "reranker"
+    qwen_reranker_4b:
+      model_id: "Qwen/Qwen3-Reranker-4B"
+      role: "reranker"
+    bge_reranker:
+      model_id: "BAAI/bge-reranker-v2-m3"
+      role: "reranker"
+    jina_reranker:
+      model_id: "jinaai/jina-reranker-v2-base-en"
+      role: "reranker"
+    monoT5:
+      model_id: "castorini/monot5-base-msmarco"
+      role: "reranker"
+    rankT5:
+      model_id: "castorini/rankT5-base"
+      role: "reranker"
+    kalm_reranker:
+      model_id: "KaLM/KaLM-reranker"
+      role: "reranker"
+
+    # ── OCR / Document AI ──────────────────────────
+    got_ocr2:
+      model_id: "stepfun-ai/GOT-OCR2"
+      role: "ocr"
+      task: "ocr"
+    paddle_ocr:
+      model_id: "PaddlePaddle/PaddleOCR"
+      role: "ocr"
+      task: "ocr"
+    nougat:
+      model_id: "facebook/nougat-base"
+      role: "ocr"
+      task: "document_understanding"
+    mineru:
+      model_id: "opendatalab/MinerU"
+      role: "ocr"
+      task: "document_understanding"
+    donut:
+      model_id: "naver-clova-ix/donut-base"
+      role: "ocr"
+      task: "document_understanding"
+    trocr:
+      model_id: "microsoft/trocr-large-printed"
+      role: "ocr"
+      task: "ocr"
+    surya_ocr:
+      model_id: "vikp/surya-ocr"
+      role: "ocr"
+      task: "ocr"
+
+    # ── Mathematical Models ────────────────────────
+    deepseek_math:
+      model_id: "deepseek-ai/DeepSeek-Math-7B-Instruct"
+      role: "math"
+      type: "chat"
+    wizard_math:
+      model_id: "WizardLM/WizardMath-7B-V1.0"
+      role: "math"
+      type: "text"
+    math_coder:
+      model_id: "math-code-coder/MathCoder-7B"
+      role: "math"
+      type: "chat"
+    numina_math:
+      model_id: "AI-MO/NuminaMath-7B-TIR"
+      role: "math"
+      type: "chat"
+    mathstral:
+      model_id: "mistralai/mathstral-7B-v0.1"
+      role: "math"
+      type: "chat"
+
+    # ── Medical Models ─────────────────────────────
+    meditron:
+      model_id: "epfl-llm/Meditron-7B"
+      role: "medical"
+      type: "chat"
+    biomistral:
+      model_id: "BioMistral/BioMistral-7B"
+      role: "medical"
+      type: "chat"
+    clinical_camel:
+      model_id: "wanglab/ClinicalCamel-70B"
+      role: "medical"
+      type: "chat"
+    pmc_llama:
+      model_id: "axiong/PMC_LLaMA_13B"
+      role: "medical"
+      type: "text"
+
+    # ── Legal Models ───────────────────────────────
+    saullm:
+      model_id: "Equall/Saul-7B-Instruct"
+      role: "legal"
+      type: "chat"
+    lawllm:
+      model_id: "RUC-LAW/LawLLM-7B"
+      role: "legal"
+      type: "chat"
+    lexlm:
+      model_id: "OpenLMB/LexLM-7B"
+      role: "legal"
+      type: "chat"
+
+    # ── Finance Models ─────────────────────────────
+    fingpt:
+      model_id: "FinanceGPT/FinGPT"
+      role: "finance"
+      type: "chat"
+    finma:
+      model_id: "FinanceAgent/FinMA-7B"
+      role: "finance"
+      type: "chat"
+
+    # ── Translation ────────────────────────────────
+    nllb_200:
+      model_id: "facebook/nllb-200-distilled-600M"
+      role: "translation"
+      task: "translation"
+    seamless_m4t:
+      model_id: "facebook/seamless-m4t-medium"
+      role: "translation"
+      task: "translation"
+    m2m100:
+      model_id: "facebook/m2m100_418M"
+      role: "translation"
+      task: "translation"
+    madlad_400:
+      model_id: "google/madlad400-3b-mt"
+      role: "translation"
+      task: "translation"
+
+    # ── Moderation & Safety ────────────────────────
+    llama_guard:
+      model_id: "meta-llama/Llama-Guard-3-8B"
+      role: "safety"
+      task: "moderation"
+    shield_gemma:
+      model_id: "google/shieldgemma-2b"
+      role: "safety"
+      task: "moderation"
+    granite_guardian:
+      model_id: "ibm-granite/granite-guardian-3.0-8b"
+      role: "safety"
+      task: "moderation"
+    wildguard:
+      model_id: "nvidia/wildguard"
+      role: "safety"
+      task: "moderation"
+
+    # ── Multimodal ─────────────────────────────────
+    qwen_omni:
+      model_id: "Qwen/Qwen2.5-Omni-7B"
+      role: "multimodal"
+      task: "multimodal"
+
+    # ── Agent Framework Models ─────────────────────
+    smolagents:
+      model_id: "HuggingFaceTB/smolagents"
+      role: "agent"
+      type: "chat"
+    hermes_agent:
+      model_id: "NousResearch/Hermes-2-Agent-8B"
+      role: "agent"
+      type: "chat"
 
 council:
   default_strategy: "consensus"
@@ -184,46 +755,78 @@ council:
   parallel_execution: true
 
 agents:
-  master_planner:
-    primary_model: "deepseek_r1"
-    fallback_models: ["llama3_1", "qwen2_5_14b"]
-    temperature: 0.5
-    prompt: "master_planner"
-  uiux:
-    primary_model: "florence_2"
-    fallback_models: ["blip_2", "clip", "pix2struct"]
-    temperature: 0.8
-    prompt: "uiux_designer"
+  chief:
+    primary: "qwen3"
+    fallbacks: ["qwen3_8b", "mistral"]
+    hf_fallbacks: ["qwen2_5", "llama_3_1", "llama_3_3"]
+    prompt: "chief_agent"
+    description: "Chief Agent — orchestrates the entire council"
   coding:
-    primary_model: "deepseek_coder"
-    fallback_models: ["qwen2_5_coder", "starcoder2", "codellama"]
-    temperature: 0.3
+    primary: "qwen3_coder"
+    fallbacks: ["mistral"]
+    hf_fallbacks: ["deepseek_coder", "codellama", "starcoder2", "wizard_coder", "magicoder", "codegemma", "granite_code", "opencoder"]
     prompt: "coder_agent"
-  cybersecurity:
-    primary_model: "white_rabbit"
-    fallback_models: ["lily_cybersecurity", "titus_cybersecurity", "seneca_cybersecurity"]
-    temperature: 0.4
-    prompt: "cybersecurity_agent"
-  testing:
-    primary_model: "qwen_coder_test"
-    fallback_models: ["codellama_test"]
-    temperature: 0.2
-    prompt: "testing_agent"
+    description: "Coding Council — code generation"
+  reasoning:
+    primary: "deepseek_r1"
+    fallbacks: ["qwen3_8b", "mistral"]
+    hf_fallbacks: ["qwq", "openthinker", "sky_t1", "marco_o1", "openr1", "phi_4"]
+    prompt: "reasoning_agent"
+    description: "Reasoning — deep logical analysis"
+  design:
+    primary: "gemma3"
+    fallbacks: ["qwen3_8b", "mistral"]
+    hf_fallbacks: ["gemma_2", "gemma", "qwen2_5"]
+    prompt: "uiux_designer"
+    description: "Design — UI/UX design"
+  documentation:
+    primary: "qwen3_8b"
+    fallbacks: ["mistral"]
+    hf_fallbacks: ["llama_3_1", "llama_3_2", "llama_3", "tinyllama", "smollm2"]
+    prompt: "documentation_agent"
+    description: "Documentation — technical writing"
+  vision:
+    primary: "qwen3_8b"
+    fallbacks: ["mistral"]
+    hf_fallbacks: ["qwen2_5_vl", "qwen2_vl", "florence_2", "internvl3", "minicpm_v", "llava_next", "janus", "molmo"]
+    prompt: "vision_agent"
+    description: "Vision — image understanding"
   rag:
-    primary_model: "bge_m3"
-    fallback_models: ["jina_embeddings", "nomic_embed"]
-    temperature: 0.3
+    primary: "qwen3_8b"
+    fallbacks: ["mistral"]
+    hf_fallbacks: ["bge_m3", "nomic_embed_text", "jina_embeddings_v2", "gte_large"]
     prompt: "rag_agent"
-  voice:
-    primary_model: "whisper_large_v3"
-    fallback_models: ["whisper_turbo"]
-    temperature: 0.0
+    description: "RAG/Search — embeddings and retrieval"
+  security:
+    primary: "qwen3_coder"
+    fallbacks: ["mistral"]
+    hf_fallbacks: ["codellama", "deepseek_coder", "granite_code"]
+    prompt: "cybersecurity_agent"
+    description: "Security — code audit and vulnerability analysis"
+  ocr:
+    primary: "qwen3_8b"
+    fallbacks: ["mistral"]
+    hf_fallbacks: ["got_ocr2", "nougat", "trocr", "surya_ocr"]
+    prompt: "ocr_agent"
+    description: "OCR — document and image text extraction"
+  speech:
+    primary: "qwen3_8b"
+    fallbacks: ["mistral"]
+    hf_fallbacks: ["whisper_large_v3", "whisper_medium", "whisper_small", "distil_whisper"]
     prompt: "voice_agent"
-  images:
-    primary_model: "flux_1_dev"
-    fallback_models: ["sdxl"]
-    temperature: 0.0
+    description: "Speech — transcription and TTS"
+  image_gen:
+    primary: "qwen3_8b"
+    fallbacks: ["mistral"]
+    hf_fallbacks: ["flux_1_dev", "sdxl", "sd_3", "sdxl_turbo", "pixart_sigma", "kolors"]
     prompt: "image_agent"
+    description: "Image Generation — text-to-image"
+  database:
+    primary: "qwen3_8b"
+    fallbacks: ["mistral"]
+    hf_fallbacks: ["sqlcoder", "codellama", "granite_code"]
+    prompt: "database_agent"
+    description: "Database — SQL generation and schema design"
 
 tools:
   code_executor:

@@ -85,16 +85,31 @@ class HuggingFaceClient:
             "temperature": kwargs.get("temperature", 0.7),
         }
 
-        async with httpx.AsyncClient(timeout=300.0) as client:
-            response = await client.post(url, json=payload, headers=self._headers())
-            if response.status_code == 200:
-                data = response.json()
-                return data.get("choices", [{}])[0].get("message", {}).get("content", "")
-            elif response.status_code == 503:
-                return f"[HF] Model {model_id} is loading. Please try again."
-            else:
-                text = await response.aread()
-                return f"[HF Error {response.status_code}] {text[:200]}"
+        # retries for transient failures
+        import asyncio
+        max_attempts = 3
+        backoff = 1
+        last_error = None
+        for attempt in range(1, max_attempts + 1):
+            try:
+                async with httpx.AsyncClient(timeout=300.0) as client:
+                    response = await client.post(url, json=payload, headers=self._headers())
+                if response.status_code == 200:
+                    data = response.json()
+                    return data.get("choices", [{}])[0].get("message", {}).get("content", "")
+                if response.status_code == 503:
+                    return f"[HF] Model {model_id} is loading. Please try again."
+                if 500 <= response.status_code < 600:
+                    last_error = f"HTTP {response.status_code}"
+                else:
+                    text = await response.aread()
+                    return f"[HF Error {response.status_code}] {text[:200]}"
+            except httpx.RequestError as e:
+                last_error = str(e)
+            if attempt < max_attempts:
+                await asyncio.sleep(backoff)
+                backoff *= 2
+        return f"[HF Error] failed after {max_attempts} attempts: {last_error}"
 
     async def _query_text_generation(self, model_id: str, prompt: str, **kwargs) -> str:
         url = f"{self.api_url}/{model_id}"
@@ -108,18 +123,33 @@ class HuggingFaceClient:
             },
         }
 
-        async with httpx.AsyncClient(timeout=300.0) as client:
-            response = await client.post(url, json=payload, headers=self._headers())
-            if response.status_code == 200:
-                data = response.json()
-                if isinstance(data, list) and len(data) > 0:
-                    return data[0].get("generated_text", str(data[0]))
-                return str(data)
-            elif response.status_code == 503:
-                return f"[HF] Model {model_id} is loading. Please try again."
-            else:
-                text = await response.aread()
-                return f"[HF Error {response.status_code}] {text[:200]}"
+        # retries for transient failures
+        import asyncio
+        max_attempts = 3
+        backoff = 1
+        last_error = None
+        for attempt in range(1, max_attempts + 1):
+            try:
+                async with httpx.AsyncClient(timeout=300.0) as client:
+                    response = await client.post(url, json=payload, headers=self._headers())
+                if response.status_code == 200:
+                    data = response.json()
+                    if isinstance(data, list) and len(data) > 0:
+                        return data[0].get("generated_text", str(data[0]))
+                    return str(data)
+                if response.status_code == 503:
+                    return f"[HF] Model {model_id} is loading. Please try again."
+                if 500 <= response.status_code < 600:
+                    last_error = f"HTTP {response.status_code}"
+                else:
+                    text = await response.aread()
+                    return f"[HF Error {response.status_code}] {text[:200]}"
+            except httpx.RequestError as e:
+                last_error = str(e)
+            if attempt < max_attempts:
+                await asyncio.sleep(backoff)
+                backoff *= 2
+        return f"[HF Error] failed after {max_attempts} attempts: {last_error}"
 
     async def query_vision(self, model_key: str, image_data: bytes, prompt: str = "") -> str:
         cfg = self.get_model_config(model_key)
@@ -193,7 +223,6 @@ class HuggingFaceClient:
             k for k, v in self.models.items()
             if v.get("role") == role
         ]
-
 
 
 

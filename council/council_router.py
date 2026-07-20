@@ -186,7 +186,9 @@ class CouncilRouter:
         prompt = data.get("request", "Describe this image in detail.")
 
         if image_data:
-            return await self.vision.multi_model_analysis(image_data)
+            if self.vision is not None:
+                return await self.vision.multi_model_analysis(image_data)
+            return "[Vision] Vision features are disabled (no HF client)."
 
         prompt_text = self._render_prompt(cfg, data)
 
@@ -204,13 +206,17 @@ class CouncilRouter:
     async def _route_voice(self, cfg: dict, data: dict) -> str:
         audio = data.get("audio_data")
         if audio:
-            return await self.voice.transcribe(audio)
+            if self.voice is not None:
+                return await self.voice.transcribe(audio)
+            return "[Speech] Voice transcription is disabled (no HF client)."
         text = data.get("request", "")
         if text:
-            path = await self.voice.text_to_speech(text)
-            if path:
-                return f"Audio saved to: {path}"
-            return "[Speech] TTS generation failed."
+            if self.voice is not None:
+                path = await self.voice.text_to_speech(text)
+                if path:
+                    return f"Audio saved to: {path}"
+                return "[Speech] TTS generation failed."
+            return "[Speech] TTS is disabled (no HF client)."
         return "[Speech] Provide audio_data or request text."
 
     async def _route_image(self, cfg: dict, data: dict) -> str:

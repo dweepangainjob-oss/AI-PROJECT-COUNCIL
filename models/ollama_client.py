@@ -73,7 +73,28 @@ class OllamaClient:
         status = {}
         try:
             client = self._get_client()
-            local_models = [m.get("name", "") for m in client.list().get("models", [])]
+            resp = client.list()
+            # support both dict-like and ListResponse objects returned by different ollama versions
+            models_list = []
+            if isinstance(resp, dict):
+                models_list = resp.get("models", [])
+            else:
+                models_list = getattr(resp, "models", []) or []
+
+            local_models = []
+            for m in models_list:
+                # try common access patterns: dict-like get('model'), attribute .model, or .name
+                name = None
+                try:
+                    if hasattr(m, "get"):
+                        name = m.get("model") or m.get("name")
+                except Exception:
+                    name = None
+                if not name:
+                    name = getattr(m, "model", None) or getattr(m, "name", None)
+                if not name:
+                    name = str(m)
+                local_models.append(name)
         except Exception:
             local_models = []
 

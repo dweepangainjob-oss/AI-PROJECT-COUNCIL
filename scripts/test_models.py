@@ -210,9 +210,8 @@ async def main():
         ran = True
         await run_hf_test(model_key=args.hf_model, all_models=args.all_hf, limit=args.limit, delay=args.delay, log_dir=args.log_dir, apply_redirects=args.apply_redirects)
     if not ran:
-        # default: run both but skip heavy HF scans
+        # default: run only Ollama tests for this deployment (HF disabled)
         await run_ollama_test()
-        await run_hf_test(log_dir=args.log_dir)
 
 if __name__ == '__main__':
     asyncio.run(main())

@@ -5,7 +5,6 @@ from typing import Any, Optional
 from datetime import datetime
 
 from models.ollama_client import OllamaClient
-from models.huggingface_client import HuggingFaceClient
 from prompts import PromptManager
 from council.task_manager import TaskManager, TaskStatus, TaskPriority
 from council.council_router import CouncilRouter
@@ -19,11 +18,11 @@ class Orchestrator:
     def __init__(
         self,
         ollama: OllamaClient,
-        hf: HuggingFaceClient,
+        hf,
         prompts: PromptManager,
     ):
         self.ollama = ollama
-        self.hf = hf
+        self.hf = hf  # may be None when HF usage is disabled
         self.prompts = prompts
         self.router = CouncilRouter(ollama, hf, prompts)
         self.task_manager = TaskManager()
@@ -36,11 +35,11 @@ class Orchestrator:
         status = await self.ollama.check_availability()
         available = [k for k, v in status.items() if v]
         unavailable = [k for k, v in status.items() if not v]
-        logger.info(f"Ollama available: {available}")
-        logger.info(f"Ollama unavailable: {unavailable}")
+        logger.info(f"Ollama available: {len(available)} models")
+        logger.info(f"Ollama unavailable: {len(unavailable)} models")
 
-        hf_models = list(self.hf.models.keys())
-        logger.info(f"HF models configured: {hf_models}")
+        hf_models = list(self.hf.models.keys()) if self.hf else []
+        logger.info(f"HF models configured: {hf_models} (HF disabled)" if not hf_models else f"HF models configured: {hf_models}")
 
         return {
             "ollama_available": available,
@@ -62,10 +61,10 @@ class Orchestrator:
         }
 
         try:
-            plan = await self.router.route("master_planner", {"request": request})
-            result["plan"] = plan
+            chief_plan = await self.router.route("chief", {"request": request})
+            result["plan"] = chief_plan
 
-            agent_types = list(self.router.agent_registry.keys())
+            agent_types = [k for k in self.router.agent_registry.keys() if k != "chief"]
             responses = {}
 
             for agent in agent_types:
@@ -89,8 +88,11 @@ class Orchestrator:
         self.history.append(result)
         return result
 
-    async def chat(self, message: str, agent: str = "master_planner") -> str:
-        return await self.router.route(agent, {"request": message})
+    async def chat(self, message: str, agent: str = "chief", extra: dict | None = None) -> str:
+        prompt_data = {"request": message}
+        if extra:
+            prompt_data.update(extra)
+        return await self.router.route(agent, prompt_data)
 
     async def multi_agent_chat(
         self,
@@ -99,7 +101,7 @@ class Orchestrator:
         strategy: str = "consensus",
     ) -> dict[str, str]:
         if agents is None:
-            agents = list(self.router.agent_registry.keys())
+            agents = [k for k in self.router.agent_registry.keys() if k != "chief"]
 
         responses = {}
         for agent in agents:
@@ -112,17 +114,41 @@ class Orchestrator:
         responses["_merged"] = merged
         return responses
 
+    async def merge_agent_responses(self, request_text: str, agent_feedbacks: list) -> str:
+        responses = {}
+        for fb in agent_feedbacks:
+            if isinstance(fb, dict):
+                agent_name = fb.get("agentName", "unknown")
+                instruction = fb.get("instruction", "")
+            else:
+                agent_name = getattr(fb, "agentName", "unknown")
+                instruction = getattr(fb, "instruction", "")
+            try:
+                agent_key = agent_name.lower().replace(" ", "_")
+                resp = await self.chat(instruction, agent_key)
+                responses[agent_name] = resp
+            except Exception as e:
+                responses[agent_name] = f"[{agent_name} error: {e}]"
+        merged = await self.merger.merge(responses, "synthesize", {"request": request_text})
+        return merged
+
     async def generate_image(self, prompt: str) -> str:
-        return await self.router.route("images", {"request": prompt})
+        return await self.router.route("image_gen", {"request": prompt})
 
     async def transcribe_audio(self, audio_data: bytes) -> str:
-        return await self.router.route("voice", {"audio_data": audio_data})
+        return await self.router.route("speech", {"audio_data": audio_data})
 
     async def security_audit(self, code: str) -> str:
-        return await self.router.route("cybersecurity", {"code": code})
+        return await self.router.route("security", {"request": code})
 
     async def analyze_image(self, image_data: bytes) -> str:
-        return await self.router.route("uiux", {"image_data": image_data})
+        return await self.router.route("vision", {"image_data": image_data})
+
+    async def extract_ocr(self, image_data: bytes) -> str:
+        return await self.router.route("ocr", {"image_data": image_data, "request": "Extract all text from this image."})
+
+    async def query_database(self, query: str) -> str:
+        return await self.router.route("database", {"request": query})
 
     def get_history(self) -> list[dict]:
         return self.history

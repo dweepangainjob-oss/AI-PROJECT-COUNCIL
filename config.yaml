@@ -6,6 +6,16 @@ ollama:
   host: http://localhost:11434
   timeout: 180
   models:
+    gemma4:
+      model: gemma4:12b
+      role: general
+      context_length: 32768
+      temperature: 0.6
+    qwen3_6:
+      model: qwen3.6
+      role: general
+      context_length: 32768
+      temperature: 0.6
     mistral:
       model: mistral:latest
       role: general
@@ -27,16 +37,6 @@ ollama:
       context_length: 16384
       temperature: 0.5
     qwen3_8b:
-      model: qwen3:8b
-      role: general
-      context_length: 32768
-      temperature: 0.6
-    gemma4:
-      model: gemma4:12b
-      role: general
-      context_length: 32768
-      temperature: 0.6
-    qwen3:
       model: qwen3:8b
       role: chief
       context_length: 32768

@@ -17,6 +17,18 @@ if _hf_debug and _hf_debug.strip() not in ("", "0", "false", "False"):
 else:
     logger.setLevel(logging.INFO)
 
+# Whether to dump request/response bodies when debugging
+HF_DUMP_BODY = os.environ.get("HF_DUMP_BODY", "0") not in ("0", "", None, "False", "false")
+
+
+def _mask_headers(headers: dict[str, str]) -> dict:
+    if not headers:
+        return headers
+    h = dict(headers)
+    if "Authorization" in h:
+        h["Authorization"] = "Bearer ****"
+    return h
+
 
 class HuggingFaceClient:
     def __init__(self, config_path: str = "config.yaml"):
@@ -70,9 +82,18 @@ class HuggingFaceClient:
                 if self.proxies:
                     kwargs["proxies"] = self.proxies
                 async with httpx.AsyncClient(**kwargs) as client:
-                    logger.debug("HF request attempt %d to %s payload keys=%s headers=%s", attempt, url, list(json_payload.keys()) if isinstance(json_payload, dict) else None, self._headers())
+                    safe_headers = _mask_headers(self._headers())
+                    if HF_DUMP_BODY:
+                        logger.debug("[HF DEBUG] Request to %s attempt=%d headers=%s body=%s", url, attempt, safe_headers, json.dumps(json_payload) if isinstance(json_payload, (dict, list)) else str(json_payload))
+                    else:
+                        logger.debug("[HF] Request to %s attempt=%d headers=%s", url, attempt, safe_headers)
                     response = await client.post(url, json=json_payload, headers=self._headers(), follow_redirects=False)
-                    logger.debug("HF response status=%s headers=%s", response.status_code, dict(response.headers))
+                    r_headers = dict(response.headers)
+                    safe_r_headers = _mask_headers(r_headers)
+                    if HF_DUMP_BODY:
+                        logger.debug("[HF DEBUG] Response status=%s headers=%s body=%s", response.status_code, safe_r_headers, response.text[:1000])
+                    else:
+                        logger.debug("[HF] Response status=%s headers=%s", response.status_code, safe_r_headers)
                 # handle redirects manually (some HF endpoints may 307 -> canonical model)
                 if 300 <= response.status_code < 400 and response.headers.get("location"):
                     location = response.headers.get("location")

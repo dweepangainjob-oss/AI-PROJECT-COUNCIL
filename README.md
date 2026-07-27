@@ -55,6 +55,7 @@ flowchart TB
     React --> Express
     Streamlit --> FastAPI
     CLI --> FastAPI
+
     Express --> FastAPI
     FastAPI --> Core
 

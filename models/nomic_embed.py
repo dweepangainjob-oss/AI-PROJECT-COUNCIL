@@ -12,8 +12,15 @@ class NomicEmbed(OllamaClient):
             return [0.0] * self.embedding_dim
         try:
             client = self._get_client()
-            response = client.embeddings(model=self.model_name, prompt=text)
-            return response.get("embedding", [0.0] * self.embedding_dim)
+            # ollama SDK >= 0.4: use client.embed() not client.embeddings()
+            response = client.embed(model=self.model_name, input=text)
+            # response.embeddings is a list of lists; take the first
+            embeddings = getattr(response, "embeddings", None)
+            if embeddings and isinstance(embeddings, list):
+                return embeddings[0] if isinstance(embeddings[0], list) else embeddings
+            if isinstance(response, dict):
+                return response.get("embeddings", [[]])[0] or [0.0] * self.embedding_dim
+            return [0.0] * self.embedding_dim
         except Exception as e:
             raise RuntimeError(f"Embedding failed: {e}")
 

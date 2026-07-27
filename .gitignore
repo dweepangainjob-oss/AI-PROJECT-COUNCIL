@@ -7,3 +7,16 @@ coverage/
 .env*
 !.env.example
 frontend/.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+
+# Temporary / Log files
+server_err.txt
+server_out.txt
+fix_bat.py
+write_bat.py
+repo_check.py

@@ -5,6 +5,7 @@ from typing import Any, Optional
 from datetime import datetime
 
 from models.ollama_client import OllamaClient
+from models.hf_client import HFClient
 from prompts import PromptManager
 from council.task_manager import TaskManager, TaskStatus, TaskPriority
 from council.council_router import CouncilRouter
@@ -18,13 +19,13 @@ class Orchestrator:
     def __init__(
         self,
         ollama: OllamaClient,
-        hf,
         prompts: PromptManager,
+        hf_client: HFClient | None = None,
     ):
         self.ollama = ollama
-        self.hf = hf  # may be None when HF usage is disabled
         self.prompts = prompts
-        self.router = CouncilRouter(ollama, hf, prompts)
+        self.hf_client = hf_client or HFClient()
+        self.router = CouncilRouter(ollama, prompts, hf_client=self.hf_client)
         self.task_manager = TaskManager()
         self.merger = ResponseMerger()
         self.workflow_engine = WorkflowEngine(self.router)
@@ -32,19 +33,20 @@ class Orchestrator:
         self.history: list[dict] = []
 
     async def initialize(self) -> dict:
-        status = await self.ollama.check_availability()
-        available = [k for k, v in status.items() if v]
-        unavailable = [k for k, v in status.items() if not v]
+        ollama_status = await self.ollama.check_availability()
+        available = [k for k, v in ollama_status.items() if v]
+        unavailable = [k for k, v in ollama_status.items() if not v]
         logger.info(f"Ollama available: {len(available)} models")
         logger.info(f"Ollama unavailable: {len(unavailable)} models")
 
-        hf_models = list(self.hf.models.keys()) if self.hf else []
-        logger.info(f"HF models configured: {hf_models} (HF disabled)" if not hf_models else f"HF models configured: {hf_models}")
+        hf_status = await self.hf_client.check_availability()
+        hf_available = [k for k, v in hf_status.items() if v]
+        logger.info(f"HF available: {len(hf_available)} models")
 
         return {
             "ollama_available": available,
             "ollama_unavailable": unavailable,
-            "hf_models": hf_models,
+            "hf_available": hf_available,
             "agents": list(self.router.agent_registry.keys()),
         }
 
@@ -132,23 +134,22 @@ class Orchestrator:
         merged = await self.merger.merge(responses, "synthesize", {"request": request_text})
         return merged
 
-    async def generate_image(self, prompt: str) -> str:
-        return await self.router.route("image_gen", {"request": prompt})
-
-    async def transcribe_audio(self, audio_data: bytes) -> str:
-        return await self.router.route("speech", {"audio_data": audio_data})
-
     async def security_audit(self, code: str) -> str:
         return await self.router.route("security", {"request": code})
 
-    async def analyze_image(self, image_data: bytes) -> str:
-        return await self.router.route("vision", {"image_data": image_data})
-
-    async def extract_ocr(self, image_data: bytes) -> str:
-        return await self.router.route("ocr", {"image_data": image_data, "request": "Extract all text from this image."})
-
     async def query_database(self, query: str) -> str:
         return await self.router.route("database", {"request": query})
+
+    async def generate_image(self, prompt: str) -> str:
+        """Route to the image_gen agent which formulates a refined prompt and generation instructions."""
+        return await self.router.route("image_gen", {"request": prompt})
+
+    async def extract_ocr(self, image: bytes | str) -> str:
+        """Route to the OCR agent for text extraction from images/documents."""
+        request = "Extract all text from the provided image/document."
+        if isinstance(image, str) and len(image) < 500:
+            request = f"Extract all text from: {image}"
+        return await self.router.route("ocr", {"request": request})
 
     def get_history(self) -> list[dict]:
         return self.history

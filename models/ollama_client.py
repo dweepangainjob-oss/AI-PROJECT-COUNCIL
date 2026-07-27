@@ -1,3 +1,4 @@
+import asyncio
 from enum import Enum
 from typing import Any, AsyncGenerator, Optional
 from dataclasses import dataclass, field
@@ -67,7 +68,7 @@ class OllamaClient:
     def _get_client(self):
         if ollama is None:
             raise ImportError("ollama package not installed. Run: pip install ollama")
-        return ollama.Client(host=self.host)
+        return ollama.Client(host=self.host, timeout=self.timeout)
 
     async def check_availability(self) -> dict[str, bool]:
         status = {}
@@ -98,10 +99,70 @@ class OllamaClient:
         except Exception:
             local_models = []
 
+        def normalize(name: str) -> str:
+            name = name.lower().strip()
+            if name.endswith(":latest"):
+                name = name[:-7]
+            return name
+
+        local_normalized = {normalize(m) for m in local_models}
+
         for name, model in self.models.items():
-            model.is_available = model.model_id in local_models
+            model.is_available = normalize(model.model_id) in local_normalized
             status[name] = model.is_available
         return status
+
+    @staticmethod
+    def _extract_text(response: Any) -> str:
+        if response is None:
+            return ""
+
+        if isinstance(response, dict):
+            message = response.get("message")
+            if isinstance(message, dict):
+                content = message.get("content")
+                if isinstance(content, str) and content:
+                    return content
+
+            for key in ("content", "response", "text"):
+                value = response.get(key)
+                if isinstance(value, str) and value:
+                    return value
+
+            return str(response)
+
+        message = getattr(response, "message", None)
+        if message is not None:
+            if isinstance(message, dict):
+                content = message.get("content")
+                if isinstance(content, str) and content:
+                    return content
+            content = getattr(message, "content", None)
+            if isinstance(content, str) and content:
+                return content
+
+        for attr in ("content", "response", "text"):
+            value = getattr(response, attr, None)
+            if isinstance(value, str) and value:
+                return value
+
+        try:
+            dumped = response.model_dump()
+        except Exception:
+            dumped = None
+
+        if isinstance(dumped, dict):
+            message = dumped.get("message")
+            if isinstance(message, dict):
+                content = message.get("content")
+                if isinstance(content, str) and content:
+                    return content
+            for key in ("content", "response", "text"):
+                value = dumped.get(key)
+                if isinstance(value, str) and value:
+                    return value
+
+        return str(response)
 
     async def chat(
         self,
@@ -118,20 +179,35 @@ class OllamaClient:
         if not model.is_available:
             raise RuntimeError(f"Model '{model.model_id}' is not available in Ollama")
 
-        client = self._get_client()
         temp = temperature if temperature is not None else model.temperature
-
         chat_messages = [m.to_dict() for m in messages]
+        model_id = model.model_id
 
         if stream:
-            return self._stream_chat(client, model.model_id, chat_messages, temp)
+            client = self._get_client()
+            return self._stream_chat(client, model_id, chat_messages, temp)
         else:
-            response = client.chat(
-                model=model.model_id,
-                messages=chat_messages,
-                options={"temperature": temp},
-            )
-            return response.get("message", {}).get("content", "")
+            def _blocking_chat():
+                client = self._get_client()
+                return client.chat(
+                    model=model_id,
+                    messages=chat_messages,
+                    options={"temperature": temp},
+                )
+
+            loop = asyncio.get_running_loop()
+            try:
+                response = await asyncio.wait_for(
+                    loop.run_in_executor(None, _blocking_chat),
+                    timeout=self.timeout,
+                )
+            except asyncio.TimeoutError as exc:
+                raise TimeoutError(
+                    f"Ollama model '{model_id}' timed out after {self.timeout}s. "
+                    "Try a lighter model or confirm the local Ollama daemon is healthy."
+                ) from exc
+
+            return self._extract_text(response)
 
     async def _stream_chat(self, client, model_id: str, messages: list[dict], temperature: float):
         stream = client.chat(
@@ -141,7 +217,8 @@ class OllamaClient:
             stream=True,
         )
         for chunk in stream:
-            content = chunk.get("message", {}).get("content", "")
+            # chunk is a pydantic ChatResponse object — use _extract_text for safety
+            content = self._extract_text(chunk)
             if content:
                 yield content
 

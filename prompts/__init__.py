@@ -2,6 +2,13 @@ from pathlib import Path
 from typing import Optional
 
 
+class _SafeDict(dict):
+    """Return empty string for missing template keys instead of raising KeyError."""
+
+    def __missing__(self, key: str) -> str:
+        return ""
+
+
 class PromptManager:
     def __init__(self, prompts_dir: str = "prompts"):
         self.prompts_dir = Path(prompts_dir)
@@ -22,4 +29,5 @@ class PromptManager:
         template = self.load(name)
         if template is None:
             return f"Prompt template '{name}' not found."
-        return template.format(**kwargs)
+        # Use format_map with a safe dict so extra or missing keys never crash
+        return template.format_map(_SafeDict(**kwargs))

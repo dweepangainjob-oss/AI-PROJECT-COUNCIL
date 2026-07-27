@@ -3,6 +3,9 @@ import asyncio
 import logging
 from pathlib import Path
 
+# Ensure logs directory exists BEFORE configuring the file handler
+Path("logs").mkdir(parents=True, exist_ok=True)
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(name)s] %(levelname)s: %(message)s",
@@ -22,10 +25,8 @@ class CouncilApp:
         from council.orchestrator import Orchestrator
 
         self.ollama = OllamaClient()
-        # Hugging Face client intentionally disabled for this deployment
-        self.hf = None
         self.prompts = PromptManager()
-        self.orchestrator = Orchestrator(self.ollama, self.hf, self.prompts)
+        self.orchestrator = Orchestrator(self.ollama, self.prompts)
         self._ensure_dirs()
 
     def _ensure_dirs(self):
@@ -87,11 +88,6 @@ class CouncilApp:
 
         status = asyncio.run(self.initialize())
         print(f"  Ollama: {len(status['ollama_available'])} available")
-        hf_count = len(status.get('hf_models', []))
-        if hf_count:
-            print(f"  HF Models: {hf_count} configured")
-        else:
-            print("  HF Models: disabled")
         print(f"  Agents: {status['agents']}\n")
 
         while True:
@@ -103,11 +99,6 @@ class CouncilApp:
                     break
                 elif cmd == "/status":
                     print(f"  Ollama: {len(status['ollama_available'])} available")
-                    hf_count = len(status.get('hf_models', []))
-                    if hf_count:
-                        print(f"  HF: {hf_count} models")
-                    else:
-                        print("  HF: disabled")
                     print(f"  Agents: {status['agents']}")
                 elif cmd == "/ui":
                     self.run_ui()

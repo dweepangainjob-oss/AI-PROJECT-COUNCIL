@@ -4,10 +4,12 @@ import {
   Terminal, Send, Play, CheckCircle2, RefreshCw, Sliders, ShieldCheck, 
   AlertTriangle, FileText, ChevronRight, Copy, Plus, Volume2, Compass, 
   Server, Info, Sparkles, Cpu, Database, ExternalLink, Moon, Sun, Monitor, HelpCircle,
-  Timer
+  Timer, Trash2, X, Eye, Edit
 } from 'lucide-react';
 import { AGENTS, Agent, CouncilSession, ChatMessage, PlanningTask } from './types';
 import CommandTerminal from './components/CommandTerminal';
+import PdfPreviewer from './components/PdfPreviewer';
+import MarkdownEditor from './components/MarkdownEditor';
 
 // 🚀 Advanced Interactive Animation Frameworks
 import { motion, AnimatePresence, animate } from 'motion/react';
@@ -53,7 +55,7 @@ export default function App() {
         senderId: 'system',
         senderName: 'System Router',
         senderIcon: 'Server',
-        text: 'Welcome to AI Council v2. The multi-agent collaboration suite is online. Pull models, write strategic prompts, or chat directly with specialized domain experts.',
+        text: 'Welcome to AI Council v3. The local Ollama multi-agent collaboration suite is online. Select an agent, write strategic prompts, or use the terminal to chat with specialized domain experts.',
         timestamp: new Date().toLocaleTimeString(),
         type: 'system',
         metadata: { thinkingTime: '0.04s' }
@@ -61,7 +63,7 @@ export default function App() {
     ]
   });
 
-  const [selectedAgentId, setSelectedAgentId] = useState<string>('planner');
+  const [selectedAgentId, setSelectedAgentId] = useState<string>('chief');
   const [agentInputs, setAgentInputs] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [isCopied, setIsCopied] = useState(false);
@@ -76,6 +78,105 @@ export default function App() {
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [audioProgress, setAudioProgress] = useState(0);
   const audioIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  // 📂 GLOBAL PROJECT CONTEXT ATTACHMENTS (.md, .pdf, images)
+  interface AttachmentFile {
+    name: string;
+    type: string;
+    content: string; // base64 for image/pdf, or plain text for md
+    size: number;
+  }
+  const [attachments, setAttachments] = useState<AttachmentFile[]>([]);
+  const [isDragging, setIsDragging] = useState(false);
+  const [showAttachmentPanel, setShowAttachmentPanel] = useState(false);
+  const [previewPdfFile, setPreviewPdfFile] = useState<AttachmentFile | null>(null);
+  const [editingFileIndex, setEditingFileIndex] = useState<number | null>(null);
+
+  const processFiles = async (files: File[]) => {
+    const newAttachments = [...attachments];
+    
+    for (const file of files) {
+      if (file.size > 5 * 1024 * 1024) {
+        addTerminalLog('error', `File "${file.name}" exceeds the 5MB size limit.`);
+        continue;
+      }
+      
+      const fileType = file.type || '';
+      const isMarkdown = file.name.endsWith('.md') || file.name.endsWith('.markdown') || fileType.includes('markdown');
+      const isPDF = fileType === 'application/pdf' || file.name.endsWith('.pdf');
+      const isImage = fileType.startsWith('image/');
+      
+      if (!isMarkdown && !isPDF && !isImage) {
+        addTerminalLog('error', `Format not supported for file "${file.name}". Supported: .md, .pdf, images.`);
+        continue;
+      }
+
+      try {
+        const reader = new FileReader();
+        if (isMarkdown) {
+          const text = await new Promise<string>((resolve, reject) => {
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsText(file);
+          });
+          newAttachments.push({
+            name: file.name,
+            type: fileType || 'text/markdown',
+            content: text,
+            size: file.size
+          });
+          addTerminalLog('success', `Attached markdown context file: ${file.name}`);
+        } else {
+          const dataUrl = await new Promise<string>((resolve, reject) => {
+            reader.onload = () => resolve(reader.result as string);
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          const base64Data = dataUrl.split(',')[1] || '';
+          newAttachments.push({
+            name: file.name,
+            type: isPDF ? 'application/pdf' : fileType,
+            content: base64Data,
+            size: file.size
+          });
+          addTerminalLog('success', `Attached multimodal context file: ${file.name} (${(file.size / 1024).toFixed(1)} KB)`);
+        }
+      } catch (err) {
+        addTerminalLog('error', `Failed to read file: ${file.name}`);
+      }
+    }
+    setAttachments(newAttachments);
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files) return;
+    await processFiles(Array.from(e.target.files));
+  };
+
+  const removeAttachment = (indexToRemove: number) => {
+    const file = attachments[indexToRemove];
+    setAttachments(prev => prev.filter((_, idx) => idx !== indexToRemove));
+    if (file) {
+      addTerminalLog('system', `Removed attached file: ${file.name}`);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      await processFiles(Array.from(e.dataTransfer.files));
+    }
+  };
 
   // Security Audit specific state
   const [auditCode, setAuditCode] = useState(`def login(request):
@@ -94,17 +195,8 @@ export default function App() {
   const [isAuditingCode, setIsAuditingCode] = useState(false);
   const [auditResult, setAuditResult] = useState<any>(null);
 
-  // System parameters
-  const [ollamaStatus, setOllamaStatus] = useState({
-    'deepseek-r1:8b': 'Loaded',
-    'deepseek-coder:6.7b': 'Loaded',
-    'llama3.1:8b': 'Loaded',
-    'qwen2.5-coder:7b': 'Loaded',
-    'whisper-large-v3': 'Ready',
-    'kokoro': 'Loaded',
-    'flux.1-dev': 'Loaded',
-    'nomic-embed-text': 'Loaded'
-  });
+  // System parameters — fetched from backend
+  const [ollamaStatus, setOllamaStatus] = useState<Record<string, string>>({});
 
   // 🚀 LENIS SMOOTH INERTIAL SCROLLING
   useEffect(() => {
@@ -152,6 +244,28 @@ export default function App() {
     return () => ctx.revert();
   }, []);
 
+  // Fetch real model/agent status from backend
+  useEffect(() => {
+    const fetchStatus = async () => {
+      try {
+        const res = await fetch('/api/models/');
+        if (!res.ok) throw new Error('Failed to fetch model status');
+        const data = await res.json();
+        const available = data?.ollama_available || [];
+        const unavailable = data?.ollama_unavailable || [];
+        const statusMap: Record<string, string> = {};
+        for (const m of available) statusMap[m] = 'Available';
+        for (const m of unavailable) statusMap[m] = 'Unavailable';
+        setOllamaStatus(statusMap);
+      } catch {
+        setOllamaStatus({ 'Backend': 'Unreachable' });
+      }
+    };
+    fetchStatus();
+    const interval = setInterval(fetchStatus, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
   // 🌀 REACT SPRING PHYSICS-BASED HOVER & CLICK STYLES
   const [btnSpring, btnSpringApi] = useSpring(() => ({
     scale: 1,
@@ -170,22 +284,9 @@ export default function App() {
     config: { tension: 300, friction: 15 }
   }));
 
-  // 📈 MOTION ONE PROGRAMMATIC LIGHTWEIGHT WEB ANIMATIONS
-  const countRef = useRef<HTMLSpanElement>(null);
   const syncRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (countRef.current) {
-      animate(0, 8, {
-        duration: 1.5,
-        ease: 'easeOut',
-        onUpdate: (latest) => {
-          if (countRef.current) {
-            countRef.current.textContent = Math.round(latest) + " INSTALLED";
-          }
-        }
-      });
-    }
     if (syncRef.current) {
       animate(0, 99.8, {
         duration: 2.2,
@@ -232,7 +333,7 @@ export default function App() {
     setTimeout(() => setIsCopied(false), 2000);
   };
 
-  // Trigger full council simulation sequentially
+  // Trigger full council pipeline via backend
   const handleTriggerCouncil = async (customRequest?: string) => {
     const targetRequest = customRequest || request;
     if (!targetRequest.trim()) return;
@@ -253,7 +354,7 @@ export default function App() {
           senderId: 'system',
           senderName: 'System Orchestrator',
           senderIcon: 'Server',
-          text: `Executing strategic breakdown for: "${targetRequest}". Contacting Master Planner...`,
+          text: `Executing strategic breakdown for: "${targetRequest}". Contacting Chief Agent...`,
           timestamp: new Date().toLocaleTimeString(),
           type: 'system'
         }
@@ -265,132 +366,83 @@ export default function App() {
       const response = await fetch('/api/council/plan', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ request: targetRequest })
+        body: JSON.stringify({ request: targetRequest, strategy: 'consensus' })
       });
       const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.detail || data?.error || `Planner request failed with status ${response.status}`);
+      }
       const plannerEnd = performance.now();
       const plannerDuration = ((plannerEnd - plannerStart) / 1000).toFixed(2) + "s";
 
-      // Set tasks and planner strategy
-      const planningTasks: PlanningTask[] = data.tasks.map((t: any, idx: number) => ({
+      const planText = data?.plan || "Plan formulated.";
+      const responses = data?.responses || {};
+      const finalOutput = data?.final_output || "";
+
+      const planningTasks: PlanningTask[] = Object.keys(responses).map((agentKey, idx) => ({
         id: `task-${idx}`,
-        title: t.title,
-        assignedTo: t.assignedTo,
-        status: 'pending' as const,
-        output: t.description
+        title: `${agentKey} analysis`,
+        assignedTo: agentKey,
+        status: 'completed' as const,
+        output: responses[agentKey]
       }));
 
       setSession(prev => ({
         ...prev,
         status: 'discussing',
-        plannerOutput: data.thinking,
+        plannerOutput: planText,
         tasks: planningTasks
       }));
 
       addChatMessage({
-        senderId: 'planner',
-        senderName: 'Master Planner',
+        senderId: 'chief',
+        senderName: 'Chief Agent',
         senderIcon: 'Brain',
-        text: `Architecture blueprint established!\n\n**Strategic Stack**:\n${data.architecture}\n\n**Thought Reasoner logs**:\n${data.thinking}`,
+        text: `**Strategic Plan**\n\n${planText}`,
         type: 'thought',
         metadata: { thinkingTime: plannerDuration }
       });
 
-      addTerminalLog('success', 'Master Planner architectural breakdown complete.');
-      addTerminalLog('system', `Assigned ${planningTasks.length} tasks to council agents. Simulating multi-agent synthesis...`);
+      addTerminalLog('success', 'Chief Agent strategic breakdown complete.');
+      addTerminalLog('system', `Processing ${planningTasks.length} agent responses...`);
 
-      // Sequentially simulate task execution for active agents
-      for (let i = 0; i < planningTasks.length; i++) {
-        const task = planningTasks[i];
-        
-        // Update task status to active
-        setSession(prev => ({
-          ...prev,
-          tasks: prev.tasks.map(t => t.id === task.id ? { ...t, status: 'active' } : t)
-        }));
-
-        await new Promise(resolve => setTimeout(resolve, 1500));
-
-        // Retrieve agent info
+      // Display each agent's response sequentially
+      for (const task of planningTasks) {
         const agent = AGENTS.find(a => a.id === task.assignedTo);
-        if (agent) {
-          addTerminalLog('system', `Agent [${agent.name}] is executing: ${task.title}`);
-          
-          const agentStart = performance.now();
-          // Request direct specialist content from backend
-          const agentChatResponse = await fetch('/api/council/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              request: `Fulfill task instruction: "${task.output}" related to user goal: "${targetRequest}"`,
-              agentId: agent.id,
-              systemPrompt: agent.systemPrompt
-            })
-          });
-          const chatResult = await agentChatResponse.json();
-          const agentEnd = performance.now();
-          const agentDuration = ((agentEnd - agentStart) / 1000).toFixed(2) + "s";
-
-          // Add expert message to feed
+        if (agent && task.output) {
+          addTerminalLog('system', `Agent [${agent.name}] responded.`);
           addChatMessage({
             senderId: agent.id,
             senderName: agent.name,
             senderIcon: agent.icon,
-            text: chatResult.text,
+            text: task.output,
             type: agent.id === 'coding' ? 'code' : agent.id === 'security' ? 'audit' : 'standard',
             metadata: {
-              thinkingTime: agentDuration,
               ...(agent.id === 'coding' ? {
-                code: chatResult.text.includes('```') ? chatResult.text.split('```')[1]?.split('\n').slice(1).join('\n') || chatResult.text : chatResult.text,
+                code: task.output.includes('```') ? task.output.split('```')[1]?.split('\n').slice(1).join('\n') || task.output : task.output,
                 language: 'typescript'
               } : {})
             }
           });
-
-          // Mark task completed
-          setSession(prev => ({
-            ...prev,
-            tasks: prev.tasks.map(t => t.id === task.id ? { ...t, status: 'completed' } : t)
-          }));
         }
+        await new Promise(resolve => setTimeout(resolve, 200));
       }
 
-      // Phase 3: Response Merger + Synthesizer
-      setSession(prev => ({ ...prev, status: 'merging' }));
-      addTerminalLog('system', 'Merging and synthesizing all agent outputs into Unified Deliverable...');
+      // Display merged output
+      setSession(prev => ({ ...prev, status: 'merging', mergedOutput: finalOutput }));
 
-      // Prepare feedback list to send to merger
-      const feedbackLogs = planningTasks.map(t => {
-        const ag = AGENTS.find(a => a.id === t.assignedTo);
-        return { agentName: ag?.name || t.assignedTo, taskTitle: t.title, instruction: t.output };
-      });
+      if (finalOutput) {
+        addChatMessage({
+          senderId: 'system',
+          senderName: 'Synthesizer',
+          senderIcon: 'Sparkles',
+          text: `### Unified Final Deliverable\n\n${finalOutput}`,
+          type: 'standard'
+        });
+        addTerminalLog('success', 'Unified deliverables completed by backend.');
+      }
 
-      const mergeStart = performance.now();
-      const mergeResponse = await fetch('/api/council/merge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ request: targetRequest, agentFeedbacks: feedbackLogs })
-      });
-      const mergeData = await mergeResponse.json();
-      const mergeEnd = performance.now();
-      const mergeDuration = ((mergeEnd - mergeStart) / 1000).toFixed(2) + "s";
-
-      setSession(prev => ({
-        ...prev,
-        status: 'completed',
-        mergedOutput: mergeData.text
-      }));
-
-      addChatMessage({
-        senderId: 'system',
-        senderName: 'Synthesizer',
-        senderIcon: 'Sparkles',
-        text: `### Unified Final Deliverable Synthesized successfully!\n\n${mergeData.text}`,
-        type: 'standard',
-        metadata: { thinkingTime: mergeDuration }
-      });
-
-      addTerminalLog('success', 'Unified deliverables successfully completed.');
+      setSession(prev => ({ ...prev, status: 'completed' }));
 
     } catch (err: any) {
       console.error(err);
@@ -437,21 +489,26 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           request: inputVal,
-          agentId: agent.id,
+          agent: agent.id,
           systemPrompt: agent.systemPrompt,
           history: session.chatHistory.filter(c => c.senderId === 'user' || c.senderId === agentId)
         })
       });
       const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.detail || data?.error || `Chat request failed with status ${response.status}`);
+      }
       const chatEnd = performance.now();
       const chatDuration = ((chatEnd - chatStart) / 1000).toFixed(2) + "s";
+
+      const responseText = data.text || data.response || data.result || data.output || data.message || 'No response';
 
       // Add agent response
       addChatMessage({
         senderId: agent.id,
         senderName: agent.name,
         senderIcon: agent.icon,
-        text: data.text,
+        text: responseText,
         type: agentId === 'coding' ? 'code' : 'standard',
         metadata: { thinkingTime: chatDuration }
       });
@@ -460,6 +517,14 @@ export default function App() {
 
     } catch (error: any) {
       console.error(error);
+      addChatMessage({
+        senderId: agent.id,
+        senderName: agent.name,
+        senderIcon: agent.icon,
+        text: `Request failed: ${error.message}`,
+        type: 'standard',
+        metadata: { thinkingTime: 'error' }
+      });
       addTerminalLog('error', `Agent chat failure: ${error.message}`);
     }
   };
@@ -469,14 +534,16 @@ export default function App() {
     setIsAuditingCode(true);
     addTerminalLog('input', `/audit triggered`);
     try {
-      const response = await fetch('/api/council/audit', {
+      const response = await fetch('/api/models/security-audit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ code: auditCode })
       });
       const data = await response.json();
-      setAuditResult(data);
-      addTerminalLog('success', `Cybersecurity audit finished. Rating: ${data.rating}`);
+      const auditText = data?.result || data?.text || "Audit completed. No structured vulnerabilities detected.";
+      const ratingVal = data?.rating || "Medium";
+      setAuditResult({ ...data, rating: ratingVal, overview: auditText, vulns: data?.vulns || [{ severity: "info", type: "Audit Report", desc: auditText, fix: "Review the generated audit report for recommendations." }] });
+      addTerminalLog('success', `Cybersecurity audit finished. Rating: ${ratingVal}`);
     } catch (err: any) {
       console.error(err);
       addTerminalLog('error', `Audit failed: ${err.message}`);
@@ -537,7 +604,8 @@ export default function App() {
         return;
       }
 
-      const foundAgent = AGENTS.find(a => a.id === agentTarget.toLowerCase());
+      const cleanAgentId = agentTarget.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+      const foundAgent = AGENTS.find(a => a.id === cleanAgentId);
       if (!foundAgent) {
         addTerminalLog('error', `Error: Agent "${agentTarget}" not recognized. Valid agent IDs: ${AGENTS.map(a => a.id).join(', ')}`);
         return;
@@ -558,7 +626,7 @@ export default function App() {
         addTerminalLog('error', 'Error: Usage: /all <message>');
         return;
       }
-      addTerminalLog('system', `Broadcasting input query to all 8 specialized council experts...`);
+      addTerminalLog('system', `Broadcasting input query to all council experts...`);
       handleTriggerCouncil(args);
       return;
     }
@@ -615,12 +683,12 @@ export default function App() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold font-display tracking-wider text-indigo-700 uppercase">AI Council v2</h1>
+              <h1 className="text-2xl font-bold font-display tracking-wider text-indigo-700 uppercase">AI Council v3</h1>
               <span className="text-[10px] bg-indigo-50 text-indigo-700 font-mono font-semibold px-2 py-0.5 rounded-full border border-indigo-200">
                 ACTIVE ORCHESTRATOR
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-1">Multi-Agent Strategy, Coding, Security & Design Studio</p>
+            <p className="text-xs text-slate-500 mt-1">Multi-Agent Strategy, Coding, Security & Design Studio — Powered by Ollama Local LLMs</p>
           </div>
         </div>
 
@@ -636,7 +704,7 @@ export default function App() {
           </div>
           <div className="rounded-full bg-white/70 backdrop-blur px-4 py-1.5 flex items-center gap-2 text-[11px] font-mono text-slate-600 border border-slate-200/40 shadow-sm">
             <Database size={12} className="text-indigo-500" />
-            <span>MODELS: <strong ref={countRef} className="text-emerald-600 font-bold">0 INSTALLED</strong></span>
+            <span>MODELS: <strong className="text-emerald-600 font-bold">{Object.values(ollamaStatus).filter(s => s === 'Available').length} AVAILABLE</strong></span>
           </div>
         </div>
       </animated.header>
@@ -703,6 +771,261 @@ export default function App() {
               {reqPreset}
             </button>
           ))}
+        </div>
+
+        {/* 📂 PROJECT KNOWLEDGE BASE ATTACHMENTS */}
+        <div className="mt-2 border-t border-slate-200/40 pt-4">
+          <div className="flex items-center justify-between mb-2">
+            <button
+              onClick={() => {
+                setShowAttachmentPanel(!showAttachmentPanel);
+                if (showAttachmentPanel) {
+                  setEditingFileIndex(null);
+                }
+              }}
+              className="flex items-center gap-2 text-xs font-bold font-mono uppercase tracking-wider text-slate-500 hover:text-indigo-600 transition-colors"
+            >
+              <span>📂 Council Knowledge Context ({attachments.length})</span>
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+                {showAttachmentPanel ? 'Collapse ▲' : 'Manage Attachments ▼'}
+              </span>
+            </button>
+            
+            <div className="flex items-center gap-2.5">
+              {showAttachmentPanel && editingFileIndex === null && (
+                <button
+                  onClick={() => {
+                    setEditingFileIndex(-1);
+                    addTerminalLog('system', 'Opening Markdown editor to write new project guidelines.');
+                  }}
+                  className="flex items-center gap-1.5 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100/80 border border-indigo-100 text-[10px] font-bold text-indigo-600 rounded-lg transition-all hover:scale-[1.02]"
+                >
+                  <Plus size={11} />
+                  <span>Write MD Context</span>
+                </button>
+              )}
+              {attachments.length > 0 && (
+                <button
+                  onClick={() => {
+                    setAttachments([]);
+                    setEditingFileIndex(null);
+                    addTerminalLog('system', 'Cleared all project context attachments.');
+                  }}
+                  className="text-[10px] text-rose-500 hover:text-rose-600 font-semibold uppercase tracking-wider font-mono"
+                >
+                  Clear All
+                </button>
+              )}
+            </div>
+          </div>
+
+          <AnimatePresence>
+            {showAttachmentPanel && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                className="overflow-hidden flex flex-col gap-3"
+              >
+                {editingFileIndex !== null ? (
+                  <MarkdownEditor
+                    initialName={editingFileIndex >= 0 ? attachments[editingFileIndex].name : 'architecture.md'}
+                    initialContent={editingFileIndex >= 0 ? attachments[editingFileIndex].content : ''}
+                    onSave={(name, content) => {
+                      if (editingFileIndex >= 0) {
+                        // Edit existing attachment
+                        const updated = [...attachments];
+                        updated[editingFileIndex] = {
+                          name,
+                          type: 'text/markdown',
+                          content,
+                          size: content.length // approximate size
+                        };
+                        setAttachments(updated);
+                        addTerminalLog('success', `Updated markdown file: "${name}"`);
+                      } else {
+                        // Add new attachment
+                        const isDuplicate = attachments.some(a => a.name.toLowerCase() === name.toLowerCase());
+                        let finalName = name;
+                        if (isDuplicate) {
+                          const parts = name.split('.');
+                          const ext = parts.pop() || 'md';
+                          const base = parts.join('.');
+                          finalName = `${base}_${Date.now().toString().slice(-4)}.${ext}`;
+                        }
+                        setAttachments(prev => [
+                          ...prev,
+                          {
+                            name: finalName,
+                            type: 'text/markdown',
+                            content,
+                            size: content.length
+                          }
+                        ]);
+                        addTerminalLog('success', `Added new markdown context file: "${finalName}"`);
+                      }
+                      setEditingFileIndex(null);
+                    }}
+                    onCancel={() => {
+                      setEditingFileIndex(null);
+                      addTerminalLog('system', 'Markdown editing cancelled.');
+                    }}
+                  />
+                ) : (
+                  <>
+                    {/* Drag-and-drop zone */}
+                    <div
+                      onDragOver={handleDragOver}
+                      onDragLeave={handleDragLeave}
+                      onDrop={handleDrop}
+                      className={`border-2 border-dashed rounded-2xl p-6 flex flex-col items-center justify-center gap-2 transition-all cursor-pointer relative ${
+                        isDragging
+                          ? 'border-indigo-500 bg-indigo-50/40 scale-[1.01]'
+                          : 'border-slate-200 hover:border-indigo-400 hover:bg-slate-50/50'
+                      }`}
+                      onClick={() => document.getElementById('context-file-upload')?.click()}
+                    >
+                      <input
+                        type="file"
+                        id="context-file-upload"
+                        multiple
+                        accept=".md,.markdown,application/pdf,image/*"
+                        onChange={handleFileChange}
+                        className="hidden"
+                      />
+                      <div className="p-3 bg-indigo-50 rounded-full text-indigo-500">
+                        <FileText size={24} />
+                      </div>
+                      <div className="text-center">
+                        <p className="text-xs font-bold text-slate-700">Drag & drop your context files here, or click to browse</p>
+                        <p className="text-[10px] text-slate-400 mt-1">
+                          Supports Markdown (.md), Adobe PDF (.pdf), and Images (.png, .jpg, .jpeg) up to 5MB, or click <span className="text-indigo-600 font-bold underline" onClick={(e) => { e.stopPropagation(); setEditingFileIndex(-1); }}>Write MD Context</span> to create one
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Attached files list */}
+                    {attachments.length > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5 mt-1">
+                        {attachments.map((file, idx) => {
+                          const isMarkdown = file.name.endsWith('.md') || file.name.endsWith('.markdown') || file.type.includes('markdown');
+                          const isPDF = file.type === 'application/pdf' || file.name.endsWith('.pdf');
+
+                          return (
+                            <div
+                              key={idx}
+                              onClick={() => {
+                                if (isPDF) {
+                                  setPreviewPdfFile(file);
+                                } else if (isMarkdown) {
+                                  setEditingFileIndex(idx);
+                                  addTerminalLog('system', `Opening editor for context: "${file.name}"`);
+                                }
+                              }}
+                              className={`flex items-center justify-between p-3 rounded-xl bg-white border border-slate-200/80 shadow-sm hover:shadow-md transition-all group ${
+                                isPDF || isMarkdown ? 'cursor-pointer hover:border-indigo-300' : ''
+                              }`}
+                              title={isMarkdown ? "Click to Edit Markdown" : isPDF ? "Click to Preview PDF" : undefined}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <div className={`p-2 rounded-lg ${
+                                  isMarkdown ? 'bg-emerald-50 text-emerald-600' :
+                                  isPDF ? 'bg-rose-50 text-rose-600' :
+                                  'bg-indigo-50 text-indigo-600'
+                                }`}>
+                                  {isMarkdown ? <FileText size={16} /> :
+                                   isPDF ? <FileText size={16} className="text-rose-600" /> :
+                                   <Image size={16} />}
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-xs font-semibold text-slate-700 truncate" title={file.name}>{file.name}</p>
+                                  <p className="text-[9px] text-slate-400 font-mono mt-0.5">
+                                    {(file.size / 1024).toFixed(1)} KB • {isMarkdown ? 'Markdown' : isPDF ? 'PDF' : 'Image'}
+                                  </p>
+                                </div>
+                              </div>
+                              
+                              <div className="flex items-center gap-1">
+                                {isPDF && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setPreviewPdfFile(file);
+                                    }}
+                                    className="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                                    title="Preview PDF"
+                                  >
+                                    <Eye size={14} />
+                                  </button>
+                                )}
+                                {isMarkdown && (
+                                  <button
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingFileIndex(idx);
+                                      addTerminalLog('system', `Opening editor for context: "${file.name}"`);
+                                    }}
+                                    className="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors"
+                                    title="Edit Markdown"
+                                  >
+                                    <Edit size={14} />
+                                  </button>
+                                )}
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    removeAttachment(idx);
+                                  }}
+                                  className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Quick inline list of attached files when panel is collapsed */}
+          {!showAttachmentPanel && attachments.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-2 animate-fade-in">
+              {attachments.map((file, idx) => {
+                const isPDF = file.type === 'application/pdf' || file.name.endsWith('.pdf');
+                return (
+                  <div
+                    key={idx}
+                    onClick={() => {
+                      if (isPDF) {
+                        setPreviewPdfFile(file);
+                      }
+                    }}
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-[10px] text-slate-600 font-medium transition-all ${
+                      isPDF ? 'cursor-pointer hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-600' : ''
+                    }`}
+                    title={isPDF ? 'Click to preview PDF' : undefined}
+                  >
+                    <span className="truncate max-w-[120px]">{file.name}</span>
+                    {isPDF && <Eye size={10} className="text-indigo-400 animate-pulse" />}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeAttachment(idx);
+                      }}
+                      className="text-slate-400 hover:text-rose-500 font-bold hover:bg-slate-100 px-1 rounded ml-0.5"
+                    >
+                      ×
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </animated.section>
 
@@ -1230,10 +1553,21 @@ export default function App() {
                 <Cpu size={16} className="text-indigo-500" /> Active Local Registry
               </h3>
               <div className="space-y-2">
+                {Object.keys(ollamaStatus).length === 0 && (
+                  <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-700">
+                    ⏳ Loading model status from backend...
+                  </div>
+                )}
                 {Object.entries(ollamaStatus).map(([model, status]) => (
                   <div key={model} className="p-3 rounded-xl bg-white border border-slate-200/40 flex items-center justify-between text-xs shadow-sm">
                     <span className="font-mono text-slate-700">{model}</span>
-                    <span className="text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-md text-[10px]">
+                    <span className={`font-bold px-2 py-0.5 rounded-md text-[10px] ${
+                      status === 'Available'
+                        ? 'text-emerald-600 bg-emerald-50'
+                        : status === 'Unavailable'
+                        ? 'text-rose-600 bg-rose-50'
+                        : 'text-amber-600 bg-amber-50'
+                    }`}>
                       {status}
                     </span>
                   </div>
@@ -1299,8 +1633,18 @@ export default function App() {
 
       {/* FOOTER */}
       <footer className="mt-8 text-center text-xs font-mono tracking-wider opacity-60 py-4 border-t border-slate-200/40 uppercase">
-        AI COUNCIL V2 — PRISTINE FROST UTILITY SYSTEM // BUILT FOR HIGH-DENSITY AGENT ORCHESTRATION
+        AI COUNCIL V3 — LOCAL-FIRST MULTI-AGENT ORCHESTRATION // POWERED BY OLLAMA + REACT
       </footer>
+
+      {/* PDF Document Preview Modal */}
+      <AnimatePresence>
+        {previewPdfFile && (
+          <PdfPreviewer
+            file={previewPdfFile}
+            onClose={() => setPreviewPdfFile(null)}
+          />
+        )}
+      </AnimatePresence>
 
     </div>
   );

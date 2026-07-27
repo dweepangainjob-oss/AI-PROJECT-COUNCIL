@@ -2,13 +2,13 @@ import streamlit as st
 import asyncio
 from council.orchestrator import Orchestrator
 from models.ollama_client import OllamaClient
-from models.huggingface_client import HuggingFaceClient
+
 from prompts import PromptManager
 
 
 @st.cache_resource
 def get_orchestrator():
-    return Orchestrator(OllamaClient(), HuggingFaceClient(), PromptManager())
+    return Orchestrator(OllamaClient(), PromptManager())
 
 
 def show_dashboard():
@@ -20,14 +20,14 @@ def show_dashboard():
 
     st.subheader("Agent Roster")
     agents = [
-        ("🧠 Master Planner", "Llama 3.1 · Qwen 2.5 14B · DeepSeek-R1", "planning"),
-        ("💻 Coding", "DeepSeek Coder · Qwen2.5-Coder · StarCoder2 · CodeLlama", "coding"),
-        ("🎨 UI/UX", "Florence-2 · CLIP · Pix2Struct · BLIP-2", "vision"),
-        ("🛡 Cybersecurity", "Lily · Titus · Seneca · WhiteRabbit", "security"),
-        ("🧪 Testing", "Qwen Coder · CodeLlama", "testing"),
-        ("📚 RAG", "BGE-M3 · Nomic Embed · Jina Embeddings", "embedding"),
-        ("🎤 Voice", "Whisper Large-v3 · Whisper Turbo · Kokoro", "voice"),
-        ("🖼 Images", "FLUX.1-dev · Stable Diffusion XL", "image_gen"),
+        ("🧠 Chief", "Mistral · Qwen3", "chief"),
+        ("💻 Coding", "Mistral · Qwen3-Coder", "coding"),
+        ("🎨 Design", "Mistral · Gemma3", "design"),
+        ("🛡 Security", "Mistral · Qwen3-Coder", "security"),
+        ("📚 RAG", "Mistral · Qwen3", "rag"),
+        ("🧪 Reasoning", "Mistral · DeepSeek-R1", "reasoning"),
+        ("📝 Documentation", "Mistral · Qwen3", "documentation"),
+        ("🗄 Database", "Mistral · Qwen3", "database"),
     ]
 
     cols = st.columns(4)
@@ -46,9 +46,8 @@ def show_dashboard():
         for m in status.get("ollama_unavailable", []):
             st.warning(f"• {m} (offline)")
     with col2:
-        st.subheader("🤗 HuggingFace Models")
-        for m in status.get("hf_models", [])[:10]:
-            st.info(f"• {m}")
+        st.subheader("⚙ Configuration")
+        st.info("All models run locally via Ollama")
 
     st.markdown("---")
     st.subheader("Quick Actions")

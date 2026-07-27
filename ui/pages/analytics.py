@@ -26,7 +26,7 @@ def show_analytics():
         st.subheader("Per-Model Performance")
 
         perf_data = {
-            "Model": ["DeepSeek-R1", "Qwen3-Coder", "Gemma 3", "Qwen3"],
+            "Model": ["DeepSeek-R1", "Qwen3-Coder", "Mistral", "Qwen3"],
             "Calls": [0, 0, 0, 0],
             "Avg Tokens": [0, 0, 0, 0],
             "Errors": [0, 0, 0, 0],

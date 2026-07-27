@@ -2,14 +2,13 @@ import streamlit as st
 from council.orchestrator import Orchestrator
 import asyncio
 from models.ollama_client import OllamaClient
-from models.huggingface_client import HuggingFaceClient
 from prompts import PromptManager
 
 
 @st.cache_resource
 def get_orchestrator():
     ollama = OllamaClient()
-    hf = HuggingFaceClient()
+    hf = None
     prompts = PromptManager()
     return Orchestrator(ollama, hf, prompts)
 
@@ -30,14 +29,16 @@ def show_council_chat():
         st.subheader("Agent Selection")
         agent_options = {
             "All Agents": "all",
-            "Master Planner": "master_planner",
+            "Chief": "chief",
             "Coding": "coding",
-            "UI/UX Design": "uiux",
-            "Cybersecurity": "cybersecurity",
-            "Testing": "testing",
+            "UI/UX Design": "design",
+            "Security": "security",
             "RAG": "rag",
-            "Voice": "voice",
-            "Images": "images",
+            "Reasoning": "reasoning",
+            "Speech": "speech",
+            "Image Gen": "image_gen",
+            "Database": "database",
+            "Documentation": "documentation",
         }
         selected_agent = st.selectbox(
             "Talk to:",

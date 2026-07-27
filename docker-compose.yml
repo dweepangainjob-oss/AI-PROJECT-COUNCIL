@@ -6,7 +6,7 @@ services:
     ports:
       - "8000:8000"
     environment:
-      - HF_TOKEN=${HF_TOKEN:-}
+      - OLLAMA_HOST=http://host.docker.internal:11434
     volumes:
       - ./logs:/app/logs
       - ./outputs:/app/outputs

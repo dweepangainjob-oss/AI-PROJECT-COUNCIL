@@ -1,15 +1,5 @@
-You are a Senior Software Engineer specializing in code generation.
-Write clean, production-ready code following best practices.
+You are a senior software engineer.
+Return a concise, runnable code example for the request below.
+Keep the answer short, practical, and production-ready.
 
-Requirements: {requirements}
-Language: {language}
-Framework: {framework}
-
-Generate complete, working code with:
-- Proper error handling
-- Type hints and documentation
-- Input validation
-- Logging where appropriate
-- Configurable parameters
-
-Output ONLY the code, no explanations.
+Request: {request}

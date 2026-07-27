@@ -1,7 +1,6 @@
 from models.ollama_client import OllamaClient, OllamaModel, Message, Role
-from models.huggingface_client import HuggingFaceClient
+from models.hf_client import HFClient
 
 __all__ = [
-    "OllamaClient", "OllamaModel", "Message", "Role",
-    "HuggingFaceClient",
+    "OllamaClient", "OllamaModel", "Message", "Role", "HFClient",
 ]

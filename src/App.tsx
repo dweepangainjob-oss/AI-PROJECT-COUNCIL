@@ -41,40 +41,125 @@ const POPULAR_REQUESTS = [
   "Generate a sci-fi lunar base landscape at sunset"
 ];
 
-const TECHNOLOGY_STACK = [
+type TechnologyStatus = 'implemented' | 'partial' | 'not-integrated';
+
+interface TechnologyItem {
+  name: string;
+  status: TechnologyStatus;
+}
+
+interface TechnologyCategory {
+  title: string;
+  items: TechnologyItem[];
+}
+
+const TECHNOLOGY_STACK: TechnologyCategory[] = [
   {
     title: 'Programming',
-    items: ['Python', 'JavaScript', 'TypeScript', 'C++', 'CUDA C++', 'OpenSCAD', 'Lean 4']
+    items: [
+      { name: 'Python', status: 'implemented' },
+      { name: 'JavaScript', status: 'implemented' },
+      { name: 'TypeScript', status: 'implemented' },
+      { name: 'C++', status: 'not-integrated' },
+      { name: 'CUDA C++', status: 'not-integrated' },
+      { name: 'OpenSCAD', status: 'not-integrated' },
+      { name: 'Lean 4', status: 'not-integrated' }
+    ]
   },
   {
     title: 'AI & Machine Learning',
-    items: ['Deep Learning', 'Machine Learning', 'NLP', 'Computer Vision', 'CNN', 'RNN', 'Transformers', 'LLM Integration', 'AI Agents', 'Semantic Search', 'Embeddings', 'OCR']
+    items: [
+      { name: 'Deep Learning', status: 'not-integrated' },
+      { name: 'Machine Learning', status: 'not-integrated' },
+      { name: 'NLP', status: 'not-integrated' },
+      { name: 'Computer Vision', status: 'not-integrated' },
+      { name: 'CNN', status: 'not-integrated' },
+      { name: 'RNN', status: 'not-integrated' },
+      { name: 'Transformers', status: 'not-integrated' },
+      { name: 'LLM Integration', status: 'implemented' },
+      { name: 'AI Agents', status: 'implemented' },
+      { name: 'Semantic Search', status: 'implemented' },
+      { name: 'Embeddings', status: 'implemented' },
+      { name: 'OCR', status: 'partial' }
+    ]
   },
   {
     title: 'Backend',
-    items: ['FastAPI', 'Flask', 'Node.js', 'Express.js', 'REST APIs', 'SQLAlchemy']
+    items: [
+      { name: 'FastAPI', status: 'implemented' },
+      { name: 'Flask', status: 'not-integrated' },
+      { name: 'Node.js', status: 'implemented' },
+      { name: 'Express.js', status: 'implemented' },
+      { name: 'REST APIs', status: 'implemented' },
+      { name: 'SQLAlchemy', status: 'not-integrated' }
+    ]
   },
   {
     title: 'Frontend',
-    items: ['React.js', 'Next.js', 'Svelte', 'HTML5', 'CSS3', 'Tailwind CSS', 'Vite']
+    items: [
+      { name: 'React.js', status: 'implemented' },
+      { name: 'Next.js', status: 'not-integrated' },
+      { name: 'Svelte', status: 'not-integrated' },
+      { name: 'HTML5', status: 'implemented' },
+      { name: 'CSS3', status: 'implemented' },
+      { name: 'Tailwind CSS', status: 'implemented' },
+      { name: 'Vite', status: 'implemented' }
+    ]
   },
   {
     title: 'Databases',
-    items: ['PostgreSQL', 'MySQL', 'MongoDB', 'SQLite', 'Redis', 'Qdrant']
+    items: [
+      { name: 'PostgreSQL', status: 'not-integrated' },
+      { name: 'MySQL', status: 'not-integrated' },
+      { name: 'MongoDB', status: 'not-integrated' },
+      { name: 'SQLite', status: 'not-integrated' },
+      { name: 'Redis', status: 'not-integrated' },
+      { name: 'Qdrant', status: 'not-integrated' },
+      { name: 'ChromaDB (additional)', status: 'implemented' }
+    ]
   },
   {
     title: 'AI Platforms',
-    items: ['Hugging Face', 'OpenAI API', 'Gemini API', 'Ollama', 'Groq']
+    items: [
+      { name: 'Hugging Face', status: 'implemented' },
+      { name: 'OpenAI API', status: 'not-integrated' },
+      { name: 'Gemini API', status: 'not-integrated' },
+      { name: 'Ollama', status: 'implemented' },
+      { name: 'Groq', status: 'not-integrated' }
+    ]
   },
   {
     title: 'Cloud & DevOps',
-    items: ['Docker', 'Docker Compose', 'GitHub Actions', 'Google Cloud Storage', 'Netlify', 'Nginx']
+    items: [
+      { name: 'Docker', status: 'implemented' },
+      { name: 'Docker Compose', status: 'implemented' },
+      { name: 'GitHub Actions', status: 'not-integrated' },
+      { name: 'Google Cloud Storage', status: 'not-integrated' },
+      { name: 'Netlify', status: 'not-integrated' },
+      { name: 'Nginx', status: 'not-integrated' }
+    ]
   },
   {
     title: 'Security & Testing',
-    items: ['JWT', 'AES', 'RSA', 'bcrypt', 'Pytest', 'Mocha', 'Chai']
+    items: [
+      { name: 'JWT', status: 'not-integrated' },
+      { name: 'AES', status: 'not-integrated' },
+      { name: 'RSA', status: 'not-integrated' },
+      { name: 'bcrypt', status: 'not-integrated' },
+      { name: 'Pytest', status: 'not-integrated' },
+      { name: 'Mocha', status: 'not-integrated' },
+      { name: 'Chai', status: 'not-integrated' }
+    ]
   }
 ];
+
+const TECHNOLOGY_COUNTS = TECHNOLOGY_STACK.flatMap(category => category.items).reduce(
+  (counts, item) => {
+    counts[item.status] += 1;
+    return counts;
+  },
+  { implemented: 0, partial: 0, 'not-integrated': 0 }
+);
 
 export default function App() {
   const [request, setRequest] = useState('Build a Flask todo app with SQLite');
@@ -1600,12 +1685,20 @@ export default function App() {
                   Technology Stack
                 </h3>
                 <p className="text-[11px] text-slate-500 mt-1">
-                  Languages, platforms, infrastructure, and testing capabilities supported by the project.
+                  Codebase audit: shows what is implemented, partial, or not integrated.
                 </p>
               </div>
-              <span className="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-[10px] font-bold text-indigo-600 uppercase">
-                8 Categories
-              </span>
+              <div className="flex flex-wrap justify-end gap-2 text-[9px] font-bold uppercase">
+                <span className="px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700">
+                  {TECHNOLOGY_COUNTS.implemented} implemented
+                </span>
+                <span className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-700">
+                  {TECHNOLOGY_COUNTS.partial} partial
+                </span>
+                <span className="px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-600">
+                  {TECHNOLOGY_COUNTS['not-integrated']} not integrated
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -1617,10 +1710,19 @@ export default function App() {
                   <div className="flex flex-wrap gap-2">
                     {category.items.map((item) => (
                       <span
-                        key={item}
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/70 text-[10px] font-semibold text-slate-600"
+                        key={item.name}
+                        className={`px-2.5 py-1.5 rounded-lg border text-[10px] font-semibold ${
+                          item.status === 'implemented'
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                            : item.status === 'partial'
+                            ? 'bg-amber-50 border-amber-200 text-amber-700'
+                            : 'bg-slate-50 border-slate-200/70 text-slate-500'
+                        }`}
                       >
-                        {item}
+                        <span className="block">{item.name}</span>
+                        <span className="block mt-0.5 text-[8px] uppercase tracking-wide opacity-75">
+                          {item.status === 'implemented' ? 'In use' : item.status === 'partial' ? 'Partial' : 'Not integrated'}
+                        </span>
                       </span>
                     ))}
                   </div>

@@ -41,6 +41,41 @@ const POPULAR_REQUESTS = [
   "Generate a sci-fi lunar base landscape at sunset"
 ];
 
+const TECHNOLOGY_STACK = [
+  {
+    title: 'Programming',
+    items: ['Python', 'JavaScript', 'TypeScript', 'C++', 'CUDA C++', 'OpenSCAD', 'Lean 4']
+  },
+  {
+    title: 'AI & Machine Learning',
+    items: ['Deep Learning', 'Machine Learning', 'NLP', 'Computer Vision', 'CNN', 'RNN', 'Transformers', 'LLM Integration', 'AI Agents', 'Semantic Search', 'Embeddings', 'OCR']
+  },
+  {
+    title: 'Backend',
+    items: ['FastAPI', 'Flask', 'Node.js', 'Express.js', 'REST APIs', 'SQLAlchemy']
+  },
+  {
+    title: 'Frontend',
+    items: ['React.js', 'Next.js', 'Svelte', 'HTML5', 'CSS3', 'Tailwind CSS', 'Vite']
+  },
+  {
+    title: 'Databases',
+    items: ['PostgreSQL', 'MySQL', 'MongoDB', 'SQLite', 'Redis', 'Qdrant']
+  },
+  {
+    title: 'AI Platforms',
+    items: ['Hugging Face', 'OpenAI API', 'Gemini API', 'Ollama', 'Groq']
+  },
+  {
+    title: 'Cloud & DevOps',
+    items: ['Docker', 'Docker Compose', 'GitHub Actions', 'Google Cloud Storage', 'Netlify', 'Nginx']
+  },
+  {
+    title: 'Security & Testing',
+    items: ['JWT', 'AES', 'RSA', 'bcrypt', 'Pytest', 'Mocha', 'Chai']
+  }
+];
+
 export default function App() {
   const [request, setRequest] = useState('Build a Flask todo app with SQLite');
   const [session, setSession] = useState<CouncilSession>({
@@ -72,7 +107,7 @@ export default function App() {
     { type: 'output', text: 'Type "/plan <request>" to execute the complete strategist pipeline, or "/chat <agent> <message>" to talk with single domain specialists.', time: new Date().toLocaleTimeString() }
   ]);
 
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'terminal' | 'audit' | 'status'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'terminal' | 'audit' | 'stack' | 'status'>('dashboard');
   
   // Audio state
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -1070,6 +1105,18 @@ export default function App() {
         <motion.button
           whileHover={{ scale: 1.04 }}
           whileTap={{ scale: 0.96 }}
+          onClick={() => setActiveTab('stack')}
+          className={`glass-card-nav-item px-5 py-3 rounded-2xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
+            activeTab === 'stack' ? 'bg-white border border-indigo-200 text-indigo-600 shadow-sm font-semibold' : 'bg-white/40 hover:bg-white/70 border border-transparent text-slate-600'
+          }`}
+          id="nav-stack"
+        >
+          <Library size={14} />
+          Technology Stack
+        </motion.button>
+        <motion.button
+          whileHover={{ scale: 1.04 }}
+          whileTap={{ scale: 0.96 }}
           onClick={() => setActiveTab('status')}
           className={`glass-card-nav-item px-5 py-3 rounded-2xl font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer ${
             activeTab === 'status' ? 'bg-white border border-indigo-200 text-indigo-600 shadow-sm font-semibold' : 'bg-white/40 hover:bg-white/70 border border-transparent text-slate-600'
@@ -1536,7 +1583,54 @@ export default function App() {
           </motion.div>
         )}
 
-        {/* TAB 4: SYSTEM CONFIG */}
+        {/* TAB 4: TECHNOLOGY STACK */}
+        {activeTab === 'stack' && (
+          <motion.div
+            key="stack"
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -15 }}
+            transition={{ duration: 0.35, ease: 'easeOut' }}
+            className="lg:col-span-12 rounded-3xl glass-card p-6 border border-white/50 shadow-md"
+          >
+            <div className="flex items-start justify-between gap-4 pb-5 mb-5 border-b border-slate-200/60">
+              <div>
+                <h3 className="text-sm font-bold text-slate-700 flex items-center gap-2 font-display tracking-wider uppercase">
+                  <Library size={16} className="text-indigo-500" />
+                  Technology Stack
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Languages, platforms, infrastructure, and testing capabilities supported by the project.
+                </p>
+              </div>
+              <span className="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-100 text-[10px] font-bold text-indigo-600 uppercase">
+                8 Categories
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+              {TECHNOLOGY_STACK.map((category) => (
+                <section key={category.title} className="rounded-2xl p-4 bg-white/60 border border-slate-200/60 shadow-sm">
+                  <h4 className="text-xs font-bold text-slate-700 pb-3 mb-3 border-b border-slate-200/60">
+                    {category.title}
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {category.items.map((item) => (
+                      <span
+                        key={item}
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200/70 text-[10px] font-semibold text-slate-600"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {/* TAB 5: SYSTEM CONFIG */}
         {activeTab === 'status' && (
           <motion.div
             key="status"
